@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>ImgToIcon</AssemblyName>
+    <RootNamespace>CroketWorld.ImgToIcon</RootNamespace>
+    <Version>1.0.0</Version>
+    <Description>Conversor de imágenes e iconos multiplataforma de CroketWorld.</Description>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <ApplicationIcon Condition="'$(OS)' == 'Windows_NT'">Assets\imgtoicon-logo.ico</ApplicationIcon>
+    <Platforms>AnyCPU;ARM64;ARM32;x64;x86</Platforms>
+    <AnalysisLevel>latest-all</AnalysisLevel>
+    <PublishTrimmed>True</PublishTrimmed>
+    <PublishAot>False</PublishAot>
+    <Title>ImgToIconCroketWorld</Title>
+    <Authors>CroketWorld,AlexRecort</Authors>
+    <Company>CroketWorld</Company>
+    <Copyright>Licencia MIT</Copyright>
+    <PackageProjectUrl>https://tools.croket.tech/ImgToIcon</PackageProjectUrl>
+    <PackageIcon>imgtoicon-logo.png</PackageIcon>
+    <RepositoryUrl>https://github.com/croketworld/ImgToIcon</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Magick.NET-Q8-AnyCPU" Version="15.1.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Assets/imgtoicon-logo.svg" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="Assets/imgtoicon-logo.png" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="Assets/imgtoicon-logo.ico" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="Assets\imgtoicon-logo.png">
+      <Pack>True</Pack>
+      <PackagePath>\</PackagePath>
+    </None>
+  </ItemGroup>
+</Project>
