@@ -4,11 +4,29 @@ using ImageMagick;
 
 namespace CroketWorld.ImgToIcon;
 
-internal sealed record ConversionSummary(int Succeeded, int Failed)
+/// <summary>Summarizes the result of a batch conversion.</summary>
+internal sealed record ConversionSummary
 {
+    /// <summary>Initializes a batch conversion summary.</summary>
+    /// <param name="succeeded">The number of images converted successfully.</param>
+    /// <param name="failed">The number of images that failed to convert.</param>
+    public ConversionSummary(int succeeded, int failed)
+    {
+        Succeeded = succeeded;
+        Failed = failed;
+    }
+
+    /// <summary>Gets the number of images converted successfully.</summary>
+    public int Succeeded { get; }
+
+    /// <summary>Gets the number of images that failed to convert.</summary>
+    public int Failed { get; }
+
+    /// <summary>Gets the process exit code for the batch result.</summary>
     public int ExitCode => Failed == 0 && Succeeded > 0 ? 0 : 1;
 }
 
+/// <summary>Loads, transforms, and writes raster images and icon files.</summary>
 internal static class ImageConverter
 {
     private static readonly Dictionary<string, string> FormatAliases = new(StringComparer.OrdinalIgnoreCase)
@@ -51,6 +69,10 @@ internal static class ImageConverter
         ("pcx", ".pcx", "Formato raster clásico")
     ];
 
+    /// <summary>Validates an output format and returns its canonical name.</summary>
+    /// <param name="value">A format name or extension.</param>
+    /// <param name="format">Receives the canonical format name.</param>
+    /// <returns><see langword="true"/> when the format is supported for writing.</returns>
     public static bool TryNormalizeFormat(string value, out string format)
     {
         var input = value.Trim().TrimStart('.');
@@ -69,7 +91,7 @@ internal static class ImageConverter
             MagickFormatInfo.Create(magickFormat) is { SupportsWriting: true, MimeType: not null } info &&
             info.MimeType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
         {
-            format = magickFormat.ToString().ToLowerInvariant();
+            format = magickFormat.ToString();
             return true;
         }
 
@@ -77,6 +99,8 @@ internal static class ImageConverter
         return false;
     }
 
+    /// <summary>Gets image output formats supported by the installed Magick.NET codecs.</summary>
+    /// <returns>A list of format names, extensions, and descriptions.</returns>
     public static IReadOnlyList<(string Name, string Extensions, string Description)> GetFormats()
     {
         var formats = new List<(string Name, string Extensions, string Description)>();
@@ -94,8 +118,10 @@ internal static class ImageConverter
                      .Where(item => item.SupportsWriting && item.MimeType?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) == true)
                      .OrderBy(item => item.Format.ToString(), StringComparer.OrdinalIgnoreCase))
         {
-            var name = info.Format.ToString().ToLowerInvariant();
-            if (name is "svg" or "ico" || !seen.Add(name))
+            var name = info.Format.ToString();
+            if (name.Equals("svg", StringComparison.OrdinalIgnoreCase) ||
+                name.Equals("ico", StringComparison.OrdinalIgnoreCase) ||
+                !seen.Add(name))
                 continue;
             formats.Add((name, "." + name, info.Description ?? name));
         }
@@ -103,6 +129,8 @@ internal static class ImageConverter
         return formats;
     }
 
+    /// <summary>Gets the Spanish command-line help text.</summary>
+    /// <returns>The help text displayed by the console application.</returns>
     public static string GetHelpText() => """
         ImgToIcon — CroketWorld
         Convierte imágenes a iconos ICO o a otros formatos raster.
@@ -127,11 +155,11 @@ internal static class ImageConverter
               --version              Muestra la versión.
               --menu                 Abre el menú interactivo.
           -f, --format <formato>     Formato de salida; consulta --formats.
-          -o, --output-dir <carpeta> Carpeta de salida explícita.
+          -o, --out, --output-dir <carpeta> Carpeta de salida explícita.
               --size <N|ANxAL>      Cambia dimensiones raster; ej. 256 o 512x256.
               --sizes <lista>        Resoluciones del ICO separadas por coma;
                                     ej. 16,32,48,64,128,256 (cada una entre 1 y 256).
-          -q, --quality <1-100>     Calidad para JPG y WebP (predeterminado: 90).
+          -q, --quality <1-100>     Calidad para JPG, WebP y AVIF (predeterminado: 90).
               --background <hex>    Color de relleno para márgenes y JPG; ej. #ffffff.
               --fit <modo>           contain (predeterminado), cover o stretch.
               --suffix <texto>       Añade texto al nombre antes de la extensión.
@@ -139,6 +167,7 @@ internal static class ImageConverter
               --no-overwrite         No reemplaza salidas existentes (predeterminado).
           -r, --recursive            Recorre subcarpetas cuando se pasa una carpeta.
               --quiet                Oculta los mensajes de conversiones correctas.
+              --                    El resto de argumentos se interpretan como rutas.
 
         AJUSTE Y FORMATOS
           ICO conserva la proporción y añade márgenes transparentes si hacen falta.
@@ -154,6 +183,8 @@ internal static class ImageConverter
         En algunas distribuciones Linux puede ser necesario instalar libgomp1.
         """;
 
+    /// <summary>Gets a formatted list of available output image formats.</summary>
+    /// <returns>The format list displayed by the console application.</returns>
     public static string GetFormatsText()
     {
         var builder = new StringBuilder("FORMATOS DE SALIDA\n\n");
@@ -163,6 +194,9 @@ internal static class ImageConverter
         return builder.ToString();
     }
 
+    /// <summary>Converts all input paths in the supplied options.</summary>
+    /// <param name="options">The paths and settings for the conversion batch.</param>
+    /// <returns>The number of successful conversions and failures.</returns>
     public static ConversionSummary Convert(ConversionOptions options)
     {
         var succeeded = 0;
@@ -172,16 +206,21 @@ internal static class ImageConverter
 
         if (inputFiles.Count == 0)
         {
-            Console.Error.WriteLine("No se encontraron archivos de imagen para convertir.");
+            ConsoleOutput.WriteError("No se encontraron archivos de imagen para convertir.");
             return new ConversionSummary(0, Math.Max(failed, 1));
         }
 
         foreach (var inputPath in inputFiles)
         {
+#pragma warning disable CA2000 // Magick.NET's collection is disposed by this using declaration; the analyzer does not recognize its disposal pattern.
+            using var source = new MagickImageCollection();
+#pragma warning restore CA2000
             try
             {
                 var outputDirectory = ResolveOutputDirectory(inputPath, options);
-                using var source = Load(inputPath);
+                source.Read(inputPath);
+                if (source.Count == 0)
+                    throw new InvalidDataException("El códec no devolvió ningún fotograma.");
                 var outputPath = Path.Combine(
                     outputDirectory,
                     Path.GetFileNameWithoutExtension(inputPath) + options.Suffix + "." + GetExtension(options.Format));
@@ -195,17 +234,17 @@ internal static class ImageConverter
                 SaveAtomically(source, outputPath, options);
                 succeeded++;
                 if (!options.Quiet)
-                    Console.WriteLine($"  ✓ {inputPath}  →  {outputPath}");
+                    ConsoleOutput.WriteLine($"  ✓ {inputPath}  →  {outputPath}");
             }
             catch (Exception exception) when (exception is not OutOfMemoryException)
             {
                 failed++;
-                Console.Error.WriteLine($"  ✗ {inputPath}: {exception.Message}");
+                ConsoleOutput.WriteError($"  ✗ {inputPath}: {exception.Message}");
             }
         }
 
         if (!options.Quiet || failed > 0)
-            Console.WriteLine($"\nResultado: {succeeded} correctas, {failed} con error.");
+            ConsoleOutput.WriteLine($"\nResultado: {succeeded} correctas, {failed} con error.");
 
         return new ConversionSummary(succeeded, failed);
     }
@@ -258,12 +297,12 @@ internal static class ImageConverter
                 }
 
                 errors++;
-                Console.Error.WriteLine($"No existe la ruta: {input}");
+                ConsoleOutput.WriteError($"No existe la ruta: {input}");
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
             {
                 errors++;
-                Console.Error.WriteLine($"No se puede leer la ruta '{input}': {exception.Message}");
+                ConsoleOutput.WriteError($"No se puede leer la ruta '{input}': {exception.Message}");
             }
         }
 
@@ -278,23 +317,6 @@ internal static class ImageConverter
         if (Enum.TryParse<MagickFormat>(name, ignoreCase: true, out var format))
             return MagickFormatInfo.Create(format)?.SupportsReading == true;
         return false;
-    }
-
-    private static MagickImageCollection Load(string path)
-    {
-        var images = new MagickImageCollection();
-        try
-        {
-            images.Read(path);
-            if (images.Count == 0)
-                throw new InvalidDataException("El códec no devolvió ningún fotograma.");
-            return images;
-        }
-        catch
-        {
-            images.Dispose();
-            throw;
-        }
     }
 
     private static string ResolveOutputDirectory(string inputPath, ConversionOptions options)
@@ -352,7 +374,8 @@ internal static class ImageConverter
             if (probePath is not null)
             {
                 try { File.Delete(probePath); }
-                catch { /* The original access error is more useful. */ }
+                catch (IOException) { /* The original access error is more useful. */ }
+                catch (UnauthorizedAccessException) { /* The original access error is more useful. */ }
             }
             error = exception.Message;
             return false;
@@ -371,20 +394,21 @@ internal static class ImageConverter
         finally
         {
             try { if (File.Exists(temporary)) File.Delete(temporary); }
-            catch { /* Keep the original conversion result/error. */ }
+            catch (IOException) { /* Keep the original conversion result/error. */ }
+            catch (UnauthorizedAccessException) { /* Keep the original conversion result/error. */ }
         }
     }
 
     private static void Save(MagickImageCollection source, string path, ConversionOptions options)
     {
         var background = ParseBackground(options.Background);
-        if (options.Format == "ico")
+        if (options.Format.Equals("ico", StringComparison.OrdinalIgnoreCase))
         {
             SaveIcon(source, path, options.IconSizes, background);
             return;
         }
 
-        if (options.Format == "svg")
+        if (options.Format.Equals("svg", StringComparison.OrdinalIgnoreCase))
         {
             SaveSvg(source, path, options, background);
             return;
@@ -409,7 +433,7 @@ internal static class ImageConverter
         source.Write(path, format);
     }
 
-    private static void SaveIcon(MagickImageCollection source, string path, IReadOnlyList<int> sizes, MagickColor? background)
+    private static void SaveIcon(MagickImageCollection source, string path, List<int> sizes, MagickColor? background)
     {
         var pngImages = new List<(int Size, byte[] Bytes)>(sizes.Count);
         foreach (var size in sizes)
@@ -513,12 +537,8 @@ internal static class ImageConverter
         Enum.TryParse<MagickFormat>(format, ignoreCase: true, out var magickFormat) &&
         MagickFormatInfo.Create(magickFormat)?.SupportsWriting == true;
 
-    private static string GetExtension(string format) => format switch
-    {
-        "jpeg" => "jpg",
-        "tiff" => "tiff",
-        _ => format
-    };
+    private static string GetExtension(string format) =>
+        format.Equals("jpeg", StringComparison.OrdinalIgnoreCase) ? "jpg" : format;
 
     private static string FindAvailablePath(string desiredPath)
     {

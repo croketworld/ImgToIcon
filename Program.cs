@@ -3,6 +3,7 @@ using System.Text;
 
 namespace CroketWorld.ImgToIcon;
 
+/// <summary>Provides the command-line entry point for ImgToIcon.</summary>
 internal static class Program
 {
     private static int Main(string[] args)
@@ -13,7 +14,7 @@ internal static class Program
         {
             if (Console.IsInputRedirected)
             {
-                Console.WriteLine("No se recibieron rutas. Usa --help para ver la ayuda.");
+                ConsoleOutput.WriteLine("No se recibieron rutas. Usa --help para ver la ayuda.");
                 return 0;
             }
             return InteractiveMenu.Run(new ConversionOptions());
@@ -22,34 +23,34 @@ internal static class Program
         var parsed = CommandLine.Parse(args);
         if (parsed.Error is not null)
         {
-            Console.Error.WriteLine($"Error: {parsed.Error}\n");
-            Console.Error.WriteLine(ImageConverter.GetHelpText());
+            ConsoleOutput.WriteError($"Error: {parsed.Error}\n");
+            ConsoleOutput.WriteError(ImageConverter.GetHelpText());
             return 2;
         }
 
         switch (parsed.Action)
         {
             case RequestedAction.Help:
-                Console.WriteLine(ImageConverter.GetHelpText());
+                ConsoleOutput.WriteLine(ImageConverter.GetHelpText());
                 return 0;
             case RequestedAction.Formats:
-                Console.WriteLine(ImageConverter.GetFormatsText());
+                ConsoleOutput.WriteLine(ImageConverter.GetFormatsText());
                 return 0;
             case RequestedAction.Version:
-                Console.WriteLine($"ImgToIcon {Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0"}");
+                ConsoleOutput.WriteLine($"ImgToIcon {Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0"}");
                 return 0;
             case RequestedAction.Menu:
                 if (Console.IsInputRedirected)
                 {
-                    Console.Error.WriteLine("El menú necesita una consola interactiva.");
+                    ConsoleOutput.WriteError("El menú necesita una consola interactiva.");
                     return 2;
                 }
                 return InteractiveMenu.Run(parsed.Options);
             case RequestedAction.Convert:
                 if (parsed.Options.Inputs.Count == 0)
                 {
-                    Console.Error.WriteLine("Indica al menos una imagen o carpeta, o usa --help.\n");
-                    Console.Error.WriteLine(ImageConverter.GetHelpText());
+                    ConsoleOutput.WriteError("Indica al menos una imagen o carpeta, o usa --help.\n");
+                    ConsoleOutput.WriteError(ImageConverter.GetHelpText());
                     return 2;
                 }
                 return ImageConverter.Convert(parsed.Options).ExitCode;

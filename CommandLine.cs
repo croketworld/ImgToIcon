@@ -2,43 +2,111 @@ using System.Globalization;
 
 namespace CroketWorld.ImgToIcon;
 
+/// <summary>Defines how an image is fitted into a requested output size.</summary>
 internal enum FitMode
 {
+    /// <summary>Scales the image to fit while preserving its aspect ratio.</summary>
     Contain,
+
+    /// <summary>Scales and crops the image to fill the requested size.</summary>
     Cover,
+
+    /// <summary>Scales the image independently on each axis.</summary>
     Stretch
 }
 
+/// <summary>Stores input paths and conversion settings for one command invocation.</summary>
 internal sealed class ConversionOptions
 {
+    /// <summary>Gets the input image paths and directories.</summary>
     public List<string> Inputs { get; } = [];
+
+    /// <summary>Gets or sets the normalized output format name.</summary>
     public string Format { get; set; } = "ico";
+
+    /// <summary>Gets or sets an explicit output directory, or <see langword="null"/> for automatic selection.</summary>
     public string? OutputDirectory { get; set; }
+
+    /// <summary>Gets or sets the resolutions to include in a generated ICO file.</summary>
     public List<int> IconSizes { get; set; } = [16, 24, 32, 48, 64, 128, 256];
+
+    /// <summary>Gets or sets the requested raster output width, when resizing is enabled.</summary>
     public int? Width { get; set; }
+
+    /// <summary>Gets or sets the requested raster output height, when resizing is enabled.</summary>
     public int? Height { get; set; }
+
+    /// <summary>Gets or sets the lossy encoder quality from 1 to 100.</summary>
     public int Quality { get; set; } = 90;
+
+    /// <summary>Gets or sets a hexadecimal padding and JPEG background colour.</summary>
     public string? Background { get; set; }
+
+    /// <summary>Gets or sets the image fitting mode for resized raster outputs.</summary>
     public FitMode FitMode { get; set; } = FitMode.Contain;
+
+    /// <summary>Gets or sets text appended to each output base name.</summary>
     public string Suffix { get; set; } = "";
+
+    /// <summary>Gets or sets whether existing output files may be replaced.</summary>
     public bool Overwrite { get; set; }
+
+    /// <summary>Gets or sets whether input directories are searched recursively.</summary>
     public bool Recursive { get; set; }
+
+    /// <summary>Gets or sets whether successful conversion messages are hidden.</summary>
     public bool Quiet { get; set; }
 }
 
+/// <summary>Identifies the command-line action requested by the user.</summary>
 internal enum RequestedAction
 {
+    /// <summary>Convert the supplied input paths.</summary>
     Convert,
+
+    /// <summary>Display command-line help.</summary>
     Help,
+
+    /// <summary>Display the supported output formats.</summary>
     Formats,
+
+    /// <summary>Display the application version.</summary>
     Version,
+
+    /// <summary>Open the interactive console menu.</summary>
     Menu
 }
 
-internal sealed record ParseResult(ConversionOptions Options, RequestedAction Action, string? Error = null);
+/// <summary>Contains parsed command-line settings and any parsing error.</summary>
+internal sealed record ParseResult
+{
+    /// <summary>Initializes a parsed command-line result.</summary>
+    /// <param name="options">The parsed conversion settings.</param>
+    /// <param name="action">The requested application action.</param>
+    /// <param name="error">An error message, if parsing failed.</param>
+    public ParseResult(ConversionOptions options, RequestedAction action, string? error = null)
+    {
+        Options = options;
+        Action = action;
+        Error = error;
+    }
 
+    /// <summary>Gets the parsed conversion settings.</summary>
+    public ConversionOptions Options { get; }
+
+    /// <summary>Gets the requested application action.</summary>
+    public RequestedAction Action { get; }
+
+    /// <summary>Gets the parsing error, if any.</summary>
+    public string? Error { get; }
+}
+
+/// <summary>Parses command-line arguments and validates conversion options.</summary>
 internal static class CommandLine
 {
+    /// <summary>Parses command-line arguments into settings and an application action.</summary>
+    /// <param name="args">The process arguments.</param>
+    /// <returns>The parsed settings, action, and optional error.</returns>
     public static ParseResult Parse(string[] args)
     {
         var options = new ConversionOptions();
@@ -48,7 +116,7 @@ internal static class CommandLine
         for (var index = 0; index < args.Length; index++)
         {
             var argument = args[index];
-            if (optionsEnded || argument == "-" || !argument.StartsWith("-", StringComparison.Ordinal))
+            if (optionsEnded || argument == "-" || !argument.StartsWith('-', StringComparison.Ordinal))
             {
                 options.Inputs.Add(argument);
                 continue;
@@ -60,7 +128,7 @@ internal static class CommandLine
                 continue;
             }
 
-            var separator = argument.IndexOf('=');
+            var separator = argument.IndexOf('=', StringComparison.Ordinal);
             var name = separator >= 0 ? argument[..separator] : argument;
             var inlineValue = separator >= 0 ? argument[(separator + 1)..] : null;
 
@@ -75,37 +143,37 @@ internal static class CommandLine
                 return args[++index];
             }
 
-            switch (name.ToLowerInvariant())
+            switch (name.ToUpperInvariant())
             {
-                case "-h":
-                case "--help":
+                case "-H":
+                case "--HELP":
                     action = RequestedAction.Help;
                     break;
-                case "--formats":
+                case "--FORMATS":
                     action = RequestedAction.Formats;
                     break;
-                case "--version":
+                case "--VERSION":
                     action = RequestedAction.Version;
                     break;
-                case "--menu":
+                case "--MENU":
                     action = RequestedAction.Menu;
                     break;
-                case "-f":
-                case "--format":
+                case "-F":
+                case "--FORMAT":
                     if (TakeValue() is not { Length: > 0 } format)
                         return Error(options, "Falta el formato después de --format.");
                     if (!ImageConverter.TryNormalizeFormat(format, out var normalized))
                         return Error(options, $"Formato no reconocido: {format}. Usa --formats para ver la lista.");
                     options.Format = normalized;
                     break;
-                case "-o":
-                case "--out":
-                case "--output-dir":
+                case "-O":
+                case "--OUT":
+                case "--OUTPUT-DIR":
                     if (TakeValue() is not { Length: > 0 } outputDirectory)
                         return Error(options, "Falta una carpeta después de --output-dir.");
                     options.OutputDirectory = outputDirectory;
                     break;
-                case "--size":
+                case "--SIZE":
                     if (TakeValue() is not { Length: > 0 } sizeText)
                         return Error(options, "Indica un tamaño como 256 o 512x256 después de --size.");
                     if (!TryParseSize(sizeText, out var width, out var height))
@@ -113,47 +181,47 @@ internal static class CommandLine
                     options.Width = width;
                     options.Height = height;
                     break;
-                case "--sizes":
+                case "--SIZES":
                     if (TakeValue() is not { Length: > 0 } sizesText)
                         return Error(options, "Indica tamaños separados por comas después de --sizes.");
                     if (!TryParseIconSizes(sizesText, out var sizes))
                         return Error(options, $"Lista de tamaños ICO no válida: {sizesText}. Valores admitidos: 1–256.");
                     options.IconSizes = sizes;
                     break;
-                case "-q":
-                case "--quality":
+                case "-Q":
+                case "--QUALITY":
                     if (TakeValue() is not { Length: > 0 } qualityText ||
                         !int.TryParse(qualityText, NumberStyles.Integer, CultureInfo.InvariantCulture, out var quality) ||
                         quality is < 1 or > 100)
                         return Error(options, "La calidad debe ser un número entre 1 y 100.");
                     options.Quality = quality;
                     break;
-                case "--background":
+                case "--BACKGROUND":
                     if (TakeValue() is not { Length: > 0 } background)
                         return Error(options, "Indica un color hexadecimal como #ffffff después de --background.");
                     options.Background = background;
                     break;
-                case "--fit":
+                case "--FIT":
                     if (TakeValue() is not { Length: > 0 } fitText)
                         return Error(options, "Indica contain, cover o stretch después de --fit.");
                     if (!Enum.TryParse<FitMode>(fitText, true, out var fitMode))
                         return Error(options, $"Modo de ajuste no válido: {fitText}. Usa contain, cover o stretch.");
                     options.FitMode = fitMode;
                     break;
-                case "--suffix":
+                case "--SUFFIX":
                     options.Suffix = TakeValue() ?? "";
                     break;
-                case "--overwrite":
+                case "--OVERWRITE":
                     options.Overwrite = true;
                     break;
-                case "--no-overwrite":
+                case "--NO-OVERWRITE":
                     options.Overwrite = false;
                     break;
-                case "-r":
-                case "--recursive":
+                case "-R":
+                case "--RECURSIVE":
                     options.Recursive = true;
                     break;
-                case "--quiet":
+                case "--QUIET":
                     options.Quiet = true;
                     break;
                 default:
@@ -164,11 +232,16 @@ internal static class CommandLine
         return new ParseResult(options, action);
     }
 
+    /// <summary>Parses a square or width-by-height raster size.</summary>
+    /// <param name="text">A size such as <c>256</c> or <c>512x256</c>.</param>
+    /// <param name="width">Receives the parsed width.</param>
+    /// <param name="height">Receives the parsed height.</param>
+    /// <returns><see langword="true"/> when the size is valid.</returns>
     public static bool TryParseSize(string text, out int width, out int height)
     {
         width = 0;
         height = 0;
-        var parts = text.Trim().ToLowerInvariant().Split(['x', '×'], StringSplitOptions.TrimEntries);
+        var parts = text.Trim().Split(['x', 'X', '×'], StringSplitOptions.TrimEntries);
         if (parts.Length is < 1 or > 2 ||
             !int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out width))
             return false;
@@ -181,6 +254,10 @@ internal static class CommandLine
         return width is >= 1 and <= 16384 && height is >= 1 and <= 16384;
     }
 
+    /// <summary>Parses a comma-separated list of ICO image dimensions.</summary>
+    /// <param name="text">The size list, such as <c>16,32,48,256</c>.</param>
+    /// <param name="sizes">Receives the distinct sizes in ascending order.</param>
+    /// <returns><see langword="true"/> when all sizes are between 1 and 256 pixels.</returns>
     public static bool TryParseIconSizes(string text, out List<int> sizes)
     {
         sizes = [];

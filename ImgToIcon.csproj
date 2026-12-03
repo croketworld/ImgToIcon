@@ -4,25 +4,36 @@
     <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <PublishDocumentationFile>false</PublishDocumentationFile>
+    <DebugType>embedded</DebugType>
     <AssemblyName>ImgToIcon</AssemblyName>
     <RootNamespace>CroketWorld.ImgToIcon</RootNamespace>
+    <PackageId>CroketWorld.ImgToIcon</PackageId>
     <Version>1.0.0</Version>
-    <Description>Conversor de imágenes e iconos multiplataforma de CroketWorld.</Description>
+    <Description>Cross-platform image and icon converter from CroketWorld. Conversor multiplataforma de imágenes e iconos.</Description>
     <InvariantGlobalization>false</InvariantGlobalization>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <ApplicationIcon Condition="'$(OS)' == 'Windows_NT'">Assets\imgtoicon-logo.ico</ApplicationIcon>
     <Platforms>AnyCPU;ARM64;ARM32;x64;x86</Platforms>
     <AnalysisLevel>latest-all</AnalysisLevel>
-    <PublishTrimmed>True</PublishTrimmed>
-    <PublishAot>False</PublishAot>
-    <Title>ImgToIconCroketWorld</Title>
+    <Title>ImgToIcon</Title>
     <Authors>CroketWorld,AlexRecort</Authors>
     <Company>CroketWorld</Company>
-    <Copyright>Licencia MIT</Copyright>
-    <PackageProjectUrl>https://tools.croket.tech/ImgToIcon</PackageProjectUrl>
-    <PackageIcon>imgtoicon-logo.png</PackageIcon>
+    <Copyright>Copyright © 2026 CroketWorld</Copyright>
+    <PackageProjectUrl>https://github.com/croketworld/ImgToIcon</PackageProjectUrl>
     <RepositoryUrl>https://github.com/croketworld/ImgToIcon</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageIcon>Assets/imgtoicon-logo.png</PackageIcon>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>image;icon;ico;webp;png;jpg;svg;image-converter;image-conversion;dotnet-tool;cross-platform;CroketWorld</PackageTags>
+    <PackageReleaseNotes>Initial cross-platform console and .NET tool package.</PackageReleaseNotes>
+    <IsPackable>true</IsPackable>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>imgtoicon</ToolCommandName>
+    <ToolPackageRuntimeIdentifiers>win-x64;win-x86;win-arm64;linux-x64;linux-arm64;linux-musl-x64;linux-musl-arm64;osx-arm64</ToolPackageRuntimeIdentifiers>
+    <RuntimeIdentifiers>win-x64;win-x86;win-arm64;linux-x64;linux-arm64;linux-musl-x64;linux-musl-arm64;osx-arm64</RuntimeIdentifiers>
   </PropertyGroup>
 
   <ItemGroup>
@@ -30,15 +41,23 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Assets/imgtoicon-logo.svg" CopyToOutputDirectory="PreserveNewest" />
-    <EmbeddedResource Include="Assets/imgtoicon-logo.png" CopyToOutputDirectory="PreserveNewest" />
-    <EmbeddedResource Include="Assets/imgtoicon-logo.ico" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="Assets/imgtoicon-logo.svg" />
+    <EmbeddedResource Include="Assets/imgtoicon-logo.png" />
+    <EmbeddedResource Include="Assets/imgtoicon-logo.ico" />
   </ItemGroup>
 
   <ItemGroup>
-    <None Update="Assets\imgtoicon-logo.png">
+    <None Include="Assets\imgtoicon-logo.png">
       <Pack>True</Pack>
-      <PackagePath>\</PackagePath>
+      <PackagePath>Assets/</PackagePath>
+    </None>
+    <None Update="README.md">
+      <Pack>true</Pack>
+      <PackagePath>README.md</PackagePath>
+    </None>
+    <None Update="LICENSE.txt">
+      <Pack>true</Pack>
+      <PackagePath>LICENSE.txt</PackagePath>
     </None>
   </ItemGroup>
 </Project>
