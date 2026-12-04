@@ -6,71 +6,160 @@ internal static class ThemeApplier
 {
     public static Font Apply(Control root, VisualSettings settings)
     {
-        var (background, foreground) = ResolveBaseColors(settings);
+        ArgumentNullException.ThrowIfNull(root);
+        ArgumentNullException.ThrowIfNull(settings);
+        var palette = ResolvePalette(settings);
         var fontFamily = string.IsNullOrWhiteSpace(settings.FontFamily) ? "Segoe UI" : settings.FontFamily;
         var fontSize = float.IsFinite(settings.FontSize) ? Math.Clamp(settings.FontSize, 6f, 36f) : 9f;
         var font = new Font(fontFamily, fontSize, root.Font.Style, GraphicsUnit.Point);
         root.Font = font;
-        ApplyRecursive(root, settings, background, foreground);
+        ApplyRecursive(root, palette);
         return font;
     }
 
-    private static (Color Background, Color Foreground) ResolveBaseColors(VisualSettings settings)
+    private static ThemePalette ResolvePalette(VisualSettings settings)
     {
-        if (string.Equals(settings.Theme, "system", StringComparison.OrdinalIgnoreCase))
-            return (SystemColors.Control, SystemColors.ControlText);
-
-        var light = string.Equals(settings.Theme, "light", StringComparison.OrdinalIgnoreCase);
-        var defaultBackground = light ? "#F1F5F9" : "#071B2E";
-        var defaultForeground = light ? "#142536" : "#F5F9FC";
-        var backgroundValue = string.Equals(settings.BackgroundColor, "#071B2E", StringComparison.OrdinalIgnoreCase) && light
-            ? defaultBackground
-            : settings.BackgroundColor;
-        var foregroundValue = string.Equals(settings.ForegroundColor, "#F5F9FC", StringComparison.OrdinalIgnoreCase) && light
-            ? defaultForeground
-            : settings.ForegroundColor;
-        return (ParseColor(backgroundValue, Color.FromArgb(7, 27, 46)), ParseColor(foregroundValue, Color.White));
+        var isSystem = string.Equals(settings.Theme, "system", StringComparison.OrdinalIgnoreCase);
+        var isLight = string.Equals(settings.Theme, "light", StringComparison.OrdinalIgnoreCase) ||
+            isSystem && SystemColors.Control.GetBrightness() > 0.5f;
+        var defaultBackground = isLight ? "#F7F7F8" : "#1C1C1E";
+        var defaultForeground = isLight ? "#202124" : "#ECEDEF";
+        var background = isSystem
+            ? SystemColors.Control
+            : ParseColor(UseLightOverride(settings.BackgroundColor, "#1C1C1E", defaultBackground, isLight), ParseColor(defaultBackground, Color.FromArgb(28, 28, 30)));
+        var foreground = isSystem
+            ? SystemColors.ControlText
+            : ParseColor(UseLightOverride(settings.ForegroundColor, "#ECEDEF", defaultForeground, isLight), ParseColor(defaultForeground, Color.White));
+        var defaultPrimary = "#292A2E";
+        var primary = ParseColor(UseLightOverride(settings.PrimaryColor, defaultPrimary, "#ECEDEF", isLight), ParseColor(isLight ? "#ECEDEF" : defaultPrimary, Color.FromArgb(41, 42, 46)));
+        var accent = ParseColor(settings.SecondaryColor, Color.FromArgb(16, 163, 127));
+        var surface = isSystem ? SystemColors.ControlLight : ParseColor(isLight ? "#FFFFFF" : "#252629", Color.FromArgb(37, 38, 41));
+        var editor = isSystem ? SystemColors.Window : ParseColor(isLight ? "#FFFFFF" : "#2E2F33", Color.FromArgb(46, 47, 51));
+        var border = isLight ? Color.FromArgb(210, 211, 214) : Color.FromArgb(65, 67, 72);
+        return new ThemePalette(background, foreground, surface, editor, primary, accent, border);
     }
 
-    private static void ApplyRecursive(Control control, VisualSettings settings, Color background, Color foreground)
-    {
-        var primary = ParseColor(settings.PrimaryColor, Color.FromArgb(8, 38, 60));
-        var secondary = ParseColor(settings.SecondaryColor, Color.DeepSkyBlue);
-        control.ForeColor = foreground;
+    private static string UseLightOverride(string configuredValue, string defaultDarkValue, string lightValue, bool isLight) =>
+        isLight && string.Equals(configuredValue, defaultDarkValue, StringComparison.OrdinalIgnoreCase)
+            ? lightValue
+            : configuredValue;
 
-        if (control is Form or TabPage or Panel or TableLayoutPanel or FlowLayoutPanel or GroupBox)
+    private static void ApplyRecursive(Control control, ThemePalette palette)
+    {
+        control.ForeColor = palette.Foreground;
+
+        if (control is Form)
         {
-            if (control is not TabPage { BackgroundImage: not null })
+            control.BackColor = palette.Background;
+        }
+        else if (control is Panel or TableLayoutPanel or FlowLayoutPanel or GroupBox or TabControl or TabPage)
+        {
+            control.BackColor = (control.Tag as string) switch
             {
-                var opacity = control.BackColor.A;
-                control.BackColor = opacity switch
-                {
-                    0 => Color.Transparent,
-                    255 => background,
-                    _ => Color.FromArgb(opacity, background)
-                };
-            }
+                "show-background-image" => Color.Transparent,
+                _ when control is TabPage { BackgroundImage: not null } => control.BackColor,
+                _ => palette.Surface
+            };
         }
 
         if (control is ToolStrip toolStrip)
         {
-            toolStrip.BackColor = primary;
-            toolStrip.ForeColor = foreground;
+            toolStrip.RenderMode = ToolStripRenderMode.Professional;
+            toolStrip.Renderer = new ToolStripProfessionalRenderer(new CodexColorTable(palette));
+            toolStrip.BackColor = palette.Primary;
+            toolStrip.ForeColor = palette.Foreground;
+            ApplyToolStripItemColors(toolStrip.Items, palette);
         }
         else if (control is Button button)
         {
             button.FlatStyle = FlatStyle.Flat;
-            button.FlatAppearance.BorderColor = secondary;
-            button.BackColor = primary;
-            button.ForeColor = foreground;
+            button.FlatAppearance.BorderColor = palette.Border;
+            button.FlatAppearance.MouseOverBackColor = palette.Accent;
+            if (string.Equals(button.Tag as string, "color-swatch", StringComparison.Ordinal))
+            {
+                button.ForeColor = GetContrastingText(button.BackColor);
+            }
+            else
+            {
+                button.BackColor = palette.Primary;
+            }
         }
-        else if (control is ListView or DataGridView or TextBox or ComboBox or NumericUpDown)
+        else if (control is DataGridView grid)
         {
-            control.BackColor = background;
+            grid.EnableHeadersVisualStyles = false;
+            grid.BackgroundColor = palette.Surface;
+            grid.GridColor = palette.Border;
+            grid.BorderStyle = BorderStyle.None;
+            grid.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
+            grid.ColumnHeadersDefaultCellStyle.BackColor = palette.Primary;
+            grid.ColumnHeadersDefaultCellStyle.ForeColor = palette.Foreground;
+            grid.DefaultCellStyle.BackColor = palette.Surface;
+            grid.DefaultCellStyle.ForeColor = palette.Foreground;
+            grid.DefaultCellStyle.SelectionBackColor = palette.Accent;
+            grid.DefaultCellStyle.SelectionForeColor = Color.White;
+            grid.AlternatingRowsDefaultCellStyle.BackColor = palette.Editor;
+            grid.AlternatingRowsDefaultCellStyle.ForeColor = palette.Foreground;
+        }
+        else if (control is ListView or TextBox or ComboBox or NumericUpDown)
+        {
+            control.BackColor = palette.Editor;
         }
 
         foreach (Control child in control.Controls)
-            ApplyRecursive(child, settings, background, foreground);
+            ApplyRecursive(child, palette);
+    }
+
+    private static void ApplyToolStripItemColors(ToolStripItemCollection items, ThemePalette palette)
+    {
+        foreach (ToolStripItem item in items)
+        {
+            item.ForeColor = palette.Foreground;
+            if (item is ToolStripDropDownItem dropDown)
+            {
+                dropDown.DropDown.BackColor = palette.Surface;
+                dropDown.DropDown.ForeColor = palette.Foreground;
+                dropDown.DropDown.RenderMode = ToolStripRenderMode.Professional;
+                dropDown.DropDown.Renderer = new ToolStripProfessionalRenderer(new CodexColorTable(palette));
+                ApplyToolStripItemColors(dropDown.DropDownItems, palette);
+            }
+        }
+    }
+
+    private static Color GetContrastingText(Color color) =>
+        color.GetBrightness() > 0.55f ? Color.FromArgb(32, 33, 36) : Color.White;
+
+    private readonly record struct ThemePalette(
+        Color Background,
+        Color Foreground,
+        Color Surface,
+        Color Editor,
+        Color Primary,
+        Color Accent,
+        Color Border);
+
+    private sealed class CodexColorTable(ThemePalette palette) : ProfessionalColorTable
+    {
+        public override Color ToolStripGradientBegin => palette.Primary;
+        public override Color ToolStripGradientMiddle => palette.Primary;
+        public override Color ToolStripGradientEnd => palette.Primary;
+        public override Color ToolStripBorder => palette.Border;
+        public override Color ToolStripDropDownBackground => palette.Surface;
+        public override Color ImageMarginGradientBegin => palette.Surface;
+        public override Color ImageMarginGradientMiddle => palette.Surface;
+        public override Color ImageMarginGradientEnd => palette.Surface;
+        public override Color MenuBorder => palette.Border;
+        public override Color MenuItemBorder => palette.Accent;
+        public override Color MenuItemSelected => palette.Editor;
+        public override Color MenuItemSelectedGradientBegin => palette.Editor;
+        public override Color MenuItemSelectedGradientEnd => palette.Editor;
+        public override Color ButtonSelectedBorder => palette.Accent;
+        public override Color ButtonSelectedGradientBegin => palette.Editor;
+        public override Color ButtonSelectedGradientMiddle => palette.Editor;
+        public override Color ButtonSelectedGradientEnd => palette.Editor;
+        public override Color ButtonPressedBorder => palette.Accent;
+        public override Color ButtonPressedGradientBegin => palette.Surface;
+        public override Color ButtonPressedGradientMiddle => palette.Surface;
+        public override Color ButtonPressedGradientEnd => palette.Surface;
     }
 
     private static Color ParseColor(string value, Color fallback)

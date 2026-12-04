@@ -28,13 +28,13 @@ internal sealed class BehaviorSettings
 
 internal sealed class VisualSettings
 {
-    public string Theme { get; set; } = "system";
+    public string Theme { get; set; } = "dark";
     public string FontFamily { get; set; } = "Segoe UI";
     public float FontSize { get; set; } = 9;
-    public string PrimaryColor { get; set; } = "#08263C";
-    public string SecondaryColor { get; set; } = "#38BDF8";
-    public string BackgroundColor { get; set; } = "#071B2E";
-    public string ForegroundColor { get; set; } = "#F5F9FC";
+    public string PrimaryColor { get; set; } = "#292A2E";
+    public string SecondaryColor { get; set; } = "#10A37F";
+    public string BackgroundColor { get; set; } = "#1C1C1E";
+    public string ForegroundColor { get; set; } = "#ECEDEF";
 }
 
 internal sealed class AppSession
@@ -70,7 +70,7 @@ internal sealed class AppSession
         General.DefaultOutputDirectory ??= string.Empty;
         Behavior.DefaultBackground ??= string.Empty;
         Behavior.DefaultSuffix ??= string.Empty;
-        Visual.Theme ??= "system";
+        Visual.Theme ??= "dark";
         Visual.FontFamily = string.IsNullOrWhiteSpace(Visual.FontFamily) ? "Segoe UI" : Visual.FontFamily;
 
         CurrentTranslation = Translations.FindByCode(General.Language)

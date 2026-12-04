@@ -1,6 +1,6 @@
 using CroketWorld.ImgToIcon;
 
-namespace CroketWorld.ImgToIcon.Tests;
+namespace ImgToIcon.Tests;
 
 public sealed class ImageConverterTests
 {
@@ -23,7 +23,7 @@ public sealed class ImageConverterTests
         Assert.Contains(formats, format => format.Name == "ico");
         Assert.Contains(formats, format => format.Name == "png");
         Assert.Contains(formats, format => format.Name == "webp");
-        Assert.Contains("--output-dir", ImageConverter.GetHelpText());
+        Assert.Contains("--output-dir", ImageConverter.GetHelpText(), StringComparison.InvariantCultureIgnoreCase);
         Assert.Contains("FORMATO", ImageConverter.GetFormatsText(), StringComparison.OrdinalIgnoreCase);
     }
 
@@ -103,15 +103,15 @@ public sealed class ImageConverterTests
     {
         using var temp = new TemporaryDirectory();
         var invalid = Path.Combine(temp.Path, "broken.png");
-        File.WriteAllText(invalid, "not an image");
+        await File.WriteAllTextAsync(invalid, "not an image");
         var options = new ConversionOptions();
         options.Inputs.Add(invalid);
 
-        Assert.Equal(1, ImageConverter.Convert(options).Failed);
+        Assert.Equal(1, (await ImageConverter.ConvertAsync(options)).Failed);
         using var cancellation = new CancellationTokenSource();
-        cancellation.Cancel();
+        await cancellation.CancelAsync();
         Assert.Throws<OperationCanceledException>(() => ImageConverter.Convert(options, cancellationToken: cancellation.Token));
-        await Assert.ThrowsAsync<TaskCanceledException>(async () => await ImageConverter.ConvertAsync(options, cancellationToken: cancellation.Token));
+        await Assert.ThrowsAsync<TaskCanceledException>(async () => await ImageConverter.ConvertAsync(options, cancellationToken: cancellation.Token).ConfigureAwait(false));
     }
 
     [Fact]

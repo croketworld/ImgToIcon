@@ -27,10 +27,10 @@ internal sealed class MainForm : Form
     private readonly ToolStripButton _runNow = new("Run now…") { Name = "btnRunNow" };
     private readonly ToolStripButton _removeTask = new("Remove task") { Name = "btnRemoveTask" };
     private readonly ToolStripButton _cancelTask = new("Cancel") { Name = "btnCancelTask" };
-    private readonly DataGridView _grid = new() { Name = "gridQueue", Dock = DockStyle.Fill, ReadOnly = true, AllowUserToAddRows = false, AllowUserToDeleteRows = false, AutoGenerateColumns = false, SelectionMode = DataGridViewSelectionMode.FullRowSelect, MultiSelect = true, RowHeadersVisible = false, BackgroundColor = Color.FromArgb(7, 27, 46), BorderStyle = BorderStyle.None, EnableHeadersVisualStyles = false };
+    private readonly DataGridView _grid = new() { Name = "gridQueue", Dock = DockStyle.Fill, ReadOnly = true, AllowUserToAddRows = false, AllowUserToDeleteRows = false, AutoGenerateColumns = false, SelectionMode = DataGridViewSelectionMode.FullRowSelect, MultiSelect = true, RowHeadersVisible = false, BackgroundColor = Color.FromArgb(37, 38, 41), BorderStyle = BorderStyle.None, EnableHeadersVisualStyles = false };
     private readonly Label _queueLabel = new() { Name = "lblQueue", AutoSize = true, ForeColor = Color.White, BackColor = Color.Transparent, Padding = new Padding(6) };
-    private readonly Label _hint = new() { Name = "lblHint", AutoSize = true, ForeColor = Color.White, BackColor = Color.FromArgb(210, 7, 27, 46), Padding = new Padding(8) };
-    private readonly Label _secondaryHint = new() { Name = "lblSecondaryHint", AutoSize = true, ForeColor = Color.Gainsboro, BackColor = Color.FromArgb(210, 7, 27, 46), Padding = new Padding(8) };
+    private readonly Label _hint = new() { Name = "lblHint", AutoSize = true, ForeColor = Color.White, BackColor = Color.FromArgb(37, 38, 41), Padding = new Padding(8) };
+    private readonly Label _secondaryHint = new() { Name = "lblSecondaryHint", AutoSize = true, ForeColor = Color.Gainsboro, BackColor = Color.FromArgb(37, 38, 41), Padding = new Padding(8) };
     private readonly StatusStrip _status = new() { Name = "statusStrip", Dock = DockStyle.Bottom, SizingGrip = false };
     private readonly ToolStripStatusLabel _statusText = new() { Name = "statusText", Spring = true, TextAlign = ContentAlignment.MiddleLeft };
     private bool _batchRunning;
@@ -78,7 +78,7 @@ internal sealed class MainForm : Form
         _grid.Columns.Add(new DataGridViewTextBoxColumn { Name = "colProgress", DataPropertyName = nameof(ConversionTaskItem.ProgressText), Width = 280 });
         _grid.DataSource = _tasks;
 
-        var content = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(28), ColumnCount = 1, RowCount = 4, BackColor = Color.FromArgb(130, 7, 27, 46) };
+        var content = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(28), ColumnCount = 1, RowCount = 4, BackColor = Color.Transparent, Tag = "show-background-image" };
         content.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         content.RowStyles.Add(new RowStyle(SizeType.AutoSize));
         content.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
@@ -123,12 +123,6 @@ internal sealed class MainForm : Form
     {
         WinFormsTranslationBinder.Apply(this, translation);
         ApplyTheme(_session.Visual);
-        _grid.ColumnHeadersDefaultCellStyle.BackColor = Color.FromArgb(8, 38, 60);
-        _grid.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
-        _grid.DefaultCellStyle.BackColor = Color.FromArgb(220, 7, 27, 46);
-        _grid.DefaultCellStyle.ForeColor = Color.White;
-        _grid.DefaultCellStyle.SelectionBackColor = Color.FromArgb(20, 100, 145);
-        _grid.DefaultCellStyle.SelectionForeColor = Color.White;
         _tasks.ResetBindings();
         UpdateActionButtons();
     }
@@ -208,7 +202,8 @@ internal sealed class MainForm : Form
     private void ShowOptions()
     {
         using var options = new OptionsForm(_session);
-        if (options.ShowDialog(this) == DialogResult.OK)
+        var resultDialog = options.ShowDialog(this);
+        if (resultDialog == DialogResult.OK)
         {
             ApplyLanguage(_session.CurrentTranslation);
             _statusText.Text = _session.Localize("MainForm.$messages.settingsSaved", "Settings saved.");
@@ -455,19 +450,12 @@ internal sealed class MainForm : Form
         return string.Format(System.Globalization.CultureInfo.CurrentCulture, "{0} inputs", options.Inputs.Count);
     }
 
-    private sealed class ConversionTaskItem
+    private sealed class ConversionTaskItem(ConversionOptions options, AppSession session)
     {
-        private readonly AppSession _session;
+        private readonly AppSession _session = session;
 
-        public ConversionTaskItem(ConversionOptions options, AppSession session)
-        {
-            Options = options;
-            _session = session;
-            DisplayName = GetTaskName(options);
-        }
-
-        public ConversionOptions Options { get; set; }
-        public string DisplayName { get; set; }
+        public ConversionOptions Options { get; set; } = options;
+        public string DisplayName { get; set; } = GetTaskName(options);
         public ConversionTaskState State { get; set; }
         public int Completed { get; set; }
         public int Total { get; set; }

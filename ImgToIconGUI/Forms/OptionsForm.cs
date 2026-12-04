@@ -30,10 +30,10 @@ internal sealed class OptionsForm : Form
     private readonly ComboBox _theme = new() { Name = "comboTheme", DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill };
     private readonly TextBox _fontFamily = new() { Name = "txtFontFamily", Dock = DockStyle.Fill, ReadOnly = true };
     private readonly Button _fontButton = new() { Name = "btnFont", AutoSize = true };
-    private readonly Button _primaryColor = new() { Name = "btnPrimaryColor", AutoSize = true };
-    private readonly Button _secondaryColor = new() { Name = "btnSecondaryColor", AutoSize = true };
-    private readonly Button _backgroundColor = new() { Name = "btnBackgroundColor", AutoSize = true };
-    private readonly Button _foregroundColor = new() { Name = "btnForegroundColor", AutoSize = true };
+    private readonly Button _primaryColor = new() { Name = "btnPrimaryColor", AutoSize = true, Tag = "color-swatch" };
+    private readonly Button _secondaryColor = new() { Name = "btnSecondaryColor", AutoSize = true, Tag = "color-swatch" };
+    private readonly Button _backgroundColor = new() { Name = "btnBackgroundColor", AutoSize = true, Tag = "color-swatch" };
+    private readonly Button _foregroundColor = new() { Name = "btnForegroundColor", AutoSize = true, Tag = "color-swatch" };
     private readonly Button _browseOutput = new() { Name = "btnBrowseDefaultOutput", AutoSize = true };
     private readonly Button _save = new() { Name = "btnSave", AutoSize = true };
     private readonly Button _cancel = new() { Name = "btnCancel", AutoSize = true };
@@ -227,10 +227,10 @@ internal sealed class OptionsForm : Form
         _maximumParallel.Value = Math.Clamp(_session.Behavior.MaximumParallelTasks, 1, 16);
 
         _fontFamily.Text = _session.Visual.FontFamily;
-        _primaryColor.BackColor = ParseColor(_session.Visual.PrimaryColor, Color.FromArgb(8, 38, 60));
-        _secondaryColor.BackColor = ParseColor(_session.Visual.SecondaryColor, Color.DeepSkyBlue);
-        _backgroundColor.BackColor = ParseColor(_session.Visual.BackgroundColor, Color.FromArgb(7, 27, 46));
-        _foregroundColor.BackColor = ParseColor(_session.Visual.ForegroundColor, Color.White);
+        _primaryColor.BackColor = ParseColor(_session.Visual.PrimaryColor, Color.FromArgb(41, 42, 46));
+        _secondaryColor.BackColor = ParseColor(_session.Visual.SecondaryColor, Color.FromArgb(16, 163, 127));
+        _backgroundColor.BackColor = ParseColor(_session.Visual.BackgroundColor, Color.FromArgb(28, 28, 30));
+        _foregroundColor.BackColor = ParseColor(_session.Visual.ForegroundColor, Color.FromArgb(236, 237, 239));
     }
 
     private void ApplyLanguage(CrkwAppTranslation translation)
@@ -407,11 +407,15 @@ internal sealed class OptionsForm : Form
     {
         var page = _tabs.TabPages[e.Index];
         var bounds = e.Bounds;
+        var isSelected = _tabs.SelectedIndex == e.Index;
+        using var fill = new SolidBrush(isSelected ? ParseColor(_session.Visual.SecondaryColor, Color.FromArgb(16, 163, 127)) : ParseColor(_session.Visual.PrimaryColor, Color.FromArgb(41, 42, 46)));
+        e.Graphics.FillRectangle(fill, bounds);
         var state = e.Graphics.Save();
         e.Graphics.TranslateTransform(bounds.Left + bounds.Width / 2f, bounds.Top + bounds.Height / 2f);
         e.Graphics.RotateTransform(-90);
         var textBounds = new Rectangle(-bounds.Height / 2, -bounds.Width / 2, bounds.Height, bounds.Width);
-        TextRenderer.DrawText(e.Graphics, page.Text, Font, textBounds, ForeColor, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
+        var textColor = isSelected && fill.Color.GetBrightness() > 0.55f ? Color.FromArgb(32, 33, 36) : Color.White;
+        TextRenderer.DrawText(e.Graphics, page.Text, Font, textBounds, textColor, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis);
         e.Graphics.Restore(state);
     }
 

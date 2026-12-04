@@ -19,12 +19,12 @@
     "maximumParallelTasks": 2
   },
   "visual": {
-    "theme": "system",
+    "theme": "dark",
     "fontFamily": "Segoe UI",
     "fontSize": 9,
-    "primaryColor": "#08263C",
-    "secondaryColor": "#38BDF8",
-    "backgroundColor": "#071B2E",
-    "foregroundColor": "#F5F9FC"
+    "primaryColor": "#292A2E",
+    "secondaryColor": "#10A37F",
+    "backgroundColor": "#1C1C1E",
+    "foregroundColor": "#ECEDEF"
   }
 }

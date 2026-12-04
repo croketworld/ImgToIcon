@@ -4,7 +4,7 @@ using CroketWorld.ImgToIconGUI.Forms;
 using CroketWorld.ImgToIconGUI.Localization;
 using System.Reflection;
 
-namespace CroketWorld.ImgToIconGUI.Tests;
+namespace ImgToIconGUI.Tests;
 
 public sealed class WinFormsFlowTests
 {
@@ -45,17 +45,17 @@ public sealed class WinFormsFlowTests
             translation.Texts.Add(new CrkwAppTranslationText
             {
                 Text = "New title",
-                Elements = new System.Collections.ObjectModel.Collection<string>(["ProbeForm.$form.Text"])
+                Elements = [with(["ProbeForm.$form.Text"])]
             });
             translation.Texts.Add(new CrkwAppTranslationText
             {
                 Text = "Ready",
-                Elements = new System.Collections.ObjectModel.Collection<string>(["ProbeForm.lblStatus.Text"])
+                Elements = [with(["ProbeForm.lblStatus.Text"])]
             });
             translation.Texts.Add(new CrkwAppTranslationText
             {
                 Text = "Ignored",
-                Elements = new System.Collections.ObjectModel.Collection<string>(["OtherForm.lblStatus.Text", "ProbeForm.lblStatus.Width"])
+                Elements = [with(["OtherForm.lblStatus.Text", "ProbeForm.lblStatus.Width"])]
             });
 
             WinFormsTranslationBinder.Apply(form, translation);
@@ -88,6 +88,56 @@ public sealed class WinFormsFlowTests
     }
 
     [Fact]
+    public async Task OptionsFormOpensWithAllSectionsAndHighContrastControls()
+    {
+        var session = await AppSession.LoadAsync();
+        await RunOnStaAsync(() =>
+        {
+            using var form = new OptionsForm(session);
+            var tabs = Find<TabControl>(form, "tabsOptions");
+            Assert.Equal(3, tabs.TabPages.Count);
+            Assert.Equal(TabAlignment.Left, tabs.Alignment);
+            Assert.Equal("dark", session.Visual.Theme);
+            Assert.Equal(Color.FromArgb(236, 237, 239), Find<Label>(form, "lblLanguage").ForeColor);
+            Assert.Equal(Color.FromArgb(16, 163, 127), Find<Button>(form, "btnSecondaryColor").BackColor);
+            Assert.NotNull(Find<ComboBox>(form, "comboDefaultFormat"));
+            Assert.NotNull(Find<Button>(form, "btnSave"));
+        });
+    }
+
+    [Fact]
+    public async Task MainMenuDisplaysTheOptionsDialog()
+    {
+        var session = await AppSession.LoadAsync();
+        await RunOnStaAsync(() =>
+        {
+            using var mainForm = new MainForm(session);
+            mainForm.Show();
+            Application.DoEvents();
+
+            var settingsMenu = typeof(MainForm).GetField("_settingsMenu", BindingFlags.Instance | BindingFlags.NonPublic);
+            var settingsItem = Assert.IsType<ToolStripMenuItem>(settingsMenu?.GetValue(mainForm));
+            var dialogWasShown = false;
+            using var appMenu = Assert.IsType<ToolStripDropDownButton>(typeof(MainForm).GetField("_appMenu", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(mainForm));
+            using var timer = new System.Windows.Forms.Timer { Interval = 1000 };
+            timer.Tick += (_, _) =>
+            {
+                timer.Stop();
+                var optionsForm = Application.OpenForms.OfType<OptionsForm>().SingleOrDefault();
+                dialogWasShown = optionsForm is { Visible: true };
+                optionsForm?.Close();
+            };
+            timer.Start();
+
+            appMenu.ShowDropDown();
+            Application.DoEvents();
+            settingsItem.PerformClick();
+
+            Assert.True(dialogWasShown, "The Options command should display its tabbed settings dialog.");
+        });
+    }
+
+    [Fact]
     public async Task LaunchArgumentsAreResolvedAndAddedToThePrimaryQueue()
     {
         var session = await AppSession.LoadAsync();
@@ -98,7 +148,7 @@ public sealed class WinFormsFlowTests
             form.EnqueueLaunchRequest(["--format", "png", "--output-dir", "out", "relative.png"], activateOnly: false, workingDirectory: sourceDirectory);
 
             var tasksField = typeof(MainForm).GetField("_tasks", BindingFlags.Instance | BindingFlags.NonPublic);
-            var tasks = Assert.IsAssignableFrom<System.Collections.ICollection>(tasksField?.GetValue(form));
+            var tasks = Assert.IsType<System.Collections.ICollection>(tasksField?.GetValue(form), exactMatch: false);
             var task = Assert.Single(tasks.Cast<object>());
             var options = Assert.IsType<ConversionOptions>(task.GetType().GetProperty("Options")?.GetValue(task));
             Assert.Equal("png", options.Format);
@@ -115,6 +165,7 @@ public sealed class WinFormsFlowTests
         var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var thread = new Thread(() =>
         {
+#pragma warning disable CA1031 // No capture tipos de excepción generales.
             try
             {
                 action();
@@ -124,6 +175,7 @@ public sealed class WinFormsFlowTests
             {
                 completion.SetException(exception);
             }
+#pragma warning restore CA1031 // No capture tipos de excepción generales.
         });
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();

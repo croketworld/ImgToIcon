@@ -1,9 +1,14 @@
 using CroketWorld.ImgToIcon;
 
-namespace CroketWorld.ImgToIcon.Tests;
+namespace ImgToIcon.Tests;
 
 public sealed class CommandLineTests
 {
+    private static readonly int[] expected = [16, 24, 32, 48, 64, 128, 256];
+    private static readonly int[] expectedArray = [16, 32, 256];
+    private static readonly string[] expectedArray0 = ["one.png", "two.webp"];
+    private static readonly int[] expectedArray1 = [16, 48, 256];
+
     [Fact]
     public void ParseWithoutArgumentsUsesConversionDefaults()
     {
@@ -12,7 +17,7 @@ public sealed class CommandLineTests
         Assert.Equal(RequestedAction.Convert, result.Action);
         Assert.Null(result.Error);
         Assert.Equal("ico", result.Options.Format);
-        Assert.Equal(new[] { 16, 24, 32, 48, 64, 128, 256 }, result.Options.IconSizes);
+        Assert.Equal(expected, result.Options.IconSizes);
         Assert.Equal(90, result.Options.Quality);
         Assert.Equal(FitMode.Contain, result.Options.FitMode);
     }
@@ -32,7 +37,7 @@ public sealed class CommandLineTests
         Assert.Equal("out", result.Options.OutputDirectory);
         Assert.Equal(512, result.Options.Width);
         Assert.Equal(256, result.Options.Height);
-        Assert.Equal(new[] { 16, 32, 256 }, result.Options.IconSizes);
+        Assert.Equal(expectedArray, result.Options.IconSizes);
         Assert.Equal(77, result.Options.Quality);
         Assert.Equal("#abcdef", result.Options.Background);
         Assert.Equal(FitMode.Cover, result.Options.FitMode);
@@ -40,7 +45,7 @@ public sealed class CommandLineTests
         Assert.True(result.Options.Overwrite);
         Assert.True(result.Options.Recursive);
         Assert.True(result.Options.Quiet);
-        Assert.Equal(new[] { "one.png", "two.webp" }, result.Options.Inputs);
+        Assert.Equal(expectedArray0, result.Options.Inputs);
     }
 
     [Theory]
@@ -67,7 +72,7 @@ public sealed class CommandLineTests
     [InlineData("--bad", "")]
     public void ParseReturnsAnErrorForInvalidOptions(string option, string value)
     {
-        var arguments = value.Length == 0 ? new[] { option } : new[] { option, value };
+        var arguments =  value == null || value.Length == 0 ? [option] : new[] { option, value };
 
         Assert.NotNull(CommandLine.Parse(arguments).Error);
     }
@@ -95,7 +100,7 @@ public sealed class CommandLineTests
     public void TryParseIconSizesSortsAndRemovesDuplicates()
     {
         Assert.True(CommandLine.TryParseIconSizes("48, 16,48,256", out var sizes));
-        Assert.Equal(new[] { 16, 48, 256 }, sizes);
+        Assert.Equal(expectedArray1, sizes);
         Assert.False(CommandLine.TryParseIconSizes("1,257", out _));
         Assert.False(CommandLine.TryParseIconSizes(" , ", out _));
     }
