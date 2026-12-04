@@ -1,9 +1,13 @@
 using System.Globalization;
+using System.Diagnostics.CodeAnalysis;
+using System.Text.Json.Serialization;
 
 namespace CroketWorld.ImgToIcon;
 
 /// <summary>Defines how an image is fitted into a requested output size.</summary>
-internal enum FitMode
+[JsonConverter(typeof(JsonStringEnumConverter))]
+[SuppressMessage("Design", "CA1515", Justification = "The converter settings API is shared with the ImgToIconGUI project.")]
+public enum FitMode
 {
     /// <summary>Scales the image to fit while preserving its aspect ratio.</summary>
     Contain,
@@ -16,7 +20,10 @@ internal enum FitMode
 }
 
 /// <summary>Stores input paths and conversion settings for one command invocation.</summary>
-internal sealed class ConversionOptions
+[SuppressMessage("Design", "CA1515", Justification = "The converter settings API is shared with the ImgToIconGUI project.")]
+[SuppressMessage("Design", "CA1002", Justification = "Mutable lists are the command-line and GUI batch-options contract.")]
+[SuppressMessage("Design", "CA2227", Justification = "Mutable settings properties are required by the command-line parser and GUI editor.")]
+public sealed class ConversionOptions
 {
     /// <summary>Gets the input image paths and directories.</summary>
     public List<string> Inputs { get; } = [];
@@ -59,7 +66,8 @@ internal sealed class ConversionOptions
 }
 
 /// <summary>Identifies the command-line action requested by the user.</summary>
-internal enum RequestedAction
+[SuppressMessage("Design", "CA1515", Justification = "The parser API is shared with the ImgToIconGUI project.")]
+public enum RequestedAction
 {
     /// <summary>Convert the supplied input paths.</summary>
     Convert,
@@ -78,7 +86,8 @@ internal enum RequestedAction
 }
 
 /// <summary>Contains parsed command-line settings and any parsing error.</summary>
-internal sealed record ParseResult
+[SuppressMessage("Design", "CA1515", Justification = "The parser API is shared with the ImgToIconGUI project.")]
+public sealed record ParseResult
 {
     /// <summary>Initializes a parsed command-line result.</summary>
     /// <param name="options">The parsed conversion settings.</param>
@@ -102,13 +111,15 @@ internal sealed record ParseResult
 }
 
 /// <summary>Parses command-line arguments and validates conversion options.</summary>
-internal static class CommandLine
+[SuppressMessage("Design", "CA1515", Justification = "The public parser is the GUI project's command-line API.")]
+public static class CommandLine
 {
     /// <summary>Parses command-line arguments into settings and an application action.</summary>
     /// <param name="args">The process arguments.</param>
     /// <returns>The parsed settings, action, and optional error.</returns>
     public static ParseResult Parse(string[] args)
     {
+        ArgumentNullException.ThrowIfNull(args);
         var options = new ConversionOptions();
         var action = RequestedAction.Convert;
         var optionsEnded = false;
@@ -239,6 +250,7 @@ internal static class CommandLine
     /// <returns><see langword="true"/> when the size is valid.</returns>
     public static bool TryParseSize(string text, out int width, out int height)
     {
+        ArgumentNullException.ThrowIfNull(text);
         width = 0;
         height = 0;
         var parts = text.Trim().Split(['x', 'X', '×'], StringSplitOptions.TrimEntries);
@@ -258,8 +270,10 @@ internal static class CommandLine
     /// <param name="text">The size list, such as <c>16,32,48,256</c>.</param>
     /// <param name="sizes">Receives the distinct sizes in ascending order.</param>
     /// <returns><see langword="true"/> when all sizes are between 1 and 256 pixels.</returns>
+    [SuppressMessage("Design", "CA1002", Justification = "This parser returns the mutable list assigned to the shared conversion options.")]
     public static bool TryParseIconSizes(string text, out List<int> sizes)
     {
+        ArgumentNullException.ThrowIfNull(text);
         sizes = [];
         foreach (var part in text.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries))
         {

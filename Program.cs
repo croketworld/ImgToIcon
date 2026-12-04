@@ -8,6 +8,7 @@ internal static class Program
 {
     private static int Main(string[] args)
     {
+        CrkwExceptionsHandler.RegisterConsoleHandlers();
         Console.OutputEncoding = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
 
         if (args.Length == 0)
@@ -53,9 +54,17 @@ internal static class Program
                     ConsoleOutput.WriteError(ImageConverter.GetHelpText());
                     return 2;
                 }
-                return ImageConverter.Convert(parsed.Options).ExitCode;
+                return RunConversion(parsed.Options);
             default:
                 return 2;
         }
+    }
+
+    private static int RunConversion(ConversionOptions options)
+    {
+        var reporter = new ConsoleConversionReporter(options.Quiet);
+        var summary = ImageConverter.Convert(options, reporter);
+        reporter.WriteSummary(summary);
+        return summary.ExitCode;
     }
 }

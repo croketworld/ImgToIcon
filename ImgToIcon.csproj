@@ -48,6 +48,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Remove="ImgToIconGUI\**\*.cs" />
+    <Compile Remove="ImgToIcon.Tests\**\*.cs;ImgToIconGUI.Tests\**\*.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Include="Assets\imgtoicon-logo.png">
       <Pack>True</Pack>
       <PackagePath>Assets/</PackagePath>

@@ -1,0 +1,102 @@
+using CroketWorld.ImgToIcon;
+
+namespace CroketWorld.ImgToIcon.Tests;
+
+public sealed class CommandLineTests
+{
+    [Fact]
+    public void ParseWithoutArgumentsUsesConversionDefaults()
+    {
+        var result = CommandLine.Parse([]);
+
+        Assert.Equal(RequestedAction.Convert, result.Action);
+        Assert.Null(result.Error);
+        Assert.Equal("ico", result.Options.Format);
+        Assert.Equal(new[] { 16, 24, 32, 48, 64, 128, 256 }, result.Options.IconSizes);
+        Assert.Equal(90, result.Options.Quality);
+        Assert.Equal(FitMode.Contain, result.Options.FitMode);
+    }
+
+    [Fact]
+    public void ParseSupportsActionsAndEveryConversionSetting()
+    {
+        var result = CommandLine.Parse(
+        [
+            "--format", ".jpg", "--output-dir=out", "--size", "512x256", "--sizes", "32,16,32,256",
+            "--quality", "77", "--background", "#abcdef", "--fit", "cover", "--suffix", "-small",
+            "--overwrite", "--recursive", "--quiet", "one.png", "two.webp"
+        ]);
+
+        Assert.Null(result.Error);
+        Assert.Equal("jpeg", result.Options.Format);
+        Assert.Equal("out", result.Options.OutputDirectory);
+        Assert.Equal(512, result.Options.Width);
+        Assert.Equal(256, result.Options.Height);
+        Assert.Equal(new[] { 16, 32, 256 }, result.Options.IconSizes);
+        Assert.Equal(77, result.Options.Quality);
+        Assert.Equal("#abcdef", result.Options.Background);
+        Assert.Equal(FitMode.Cover, result.Options.FitMode);
+        Assert.Equal("-small", result.Options.Suffix);
+        Assert.True(result.Options.Overwrite);
+        Assert.True(result.Options.Recursive);
+        Assert.True(result.Options.Quiet);
+        Assert.Equal(new[] { "one.png", "two.webp" }, result.Options.Inputs);
+    }
+
+    [Theory]
+    [InlineData("-h", RequestedAction.Help)]
+    [InlineData("--help", RequestedAction.Help)]
+    [InlineData("--formats", RequestedAction.Formats)]
+    [InlineData("--version", RequestedAction.Version)]
+    [InlineData("--menu", RequestedAction.Menu)]
+    public void ParseRecognizesApplicationActions(string argument, RequestedAction expected)
+    {
+        var result = CommandLine.Parse([argument]);
+
+        Assert.Equal(expected, result.Action);
+        Assert.Null(result.Error);
+    }
+
+    [Theory]
+    [InlineData("--format", "")]
+    [InlineData("--format", "unknown")]
+    [InlineData("--quality", "101")]
+    [InlineData("--size", "0")]
+    [InlineData("--sizes", "16,257")]
+    [InlineData("--fit", "unknown")]
+    [InlineData("--bad", "")]
+    public void ParseReturnsAnErrorForInvalidOptions(string option, string value)
+    {
+        var arguments = value.Length == 0 ? new[] { option } : new[] { option, value };
+
+        Assert.NotNull(CommandLine.Parse(arguments).Error);
+    }
+
+    [Theory]
+    [InlineData("256", 256, 256)]
+    [InlineData("512x256", 512, 256)]
+    [InlineData("512 × 256", 512, 256)]
+    public void TryParseSizeAcceptsSquareAndRectangularSizes(string text, int expectedWidth, int expectedHeight)
+    {
+        Assert.True(CommandLine.TryParseSize(text, out var width, out var height));
+        Assert.Equal(expectedWidth, width);
+        Assert.Equal(expectedHeight, height);
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("16385")]
+    [InlineData("12x")]
+    [InlineData("1x2x3")]
+    public void TryParseSizeRejectsInvalidSizes(string text) =>
+        Assert.False(CommandLine.TryParseSize(text, out _, out _));
+
+    [Fact]
+    public void TryParseIconSizesSortsAndRemovesDuplicates()
+    {
+        Assert.True(CommandLine.TryParseIconSizes("48, 16,48,256", out var sizes));
+        Assert.Equal(new[] { 16, 48, 256 }, sizes);
+        Assert.False(CommandLine.TryParseIconSizes("1,257", out _));
+        Assert.False(CommandLine.TryParseIconSizes(" , ", out _));
+    }
+}

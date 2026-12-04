@@ -1,20 +1,82 @@
 using System.Globalization;
+using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using ImageMagick;
 
 namespace CroketWorld.ImgToIcon;
 
+/// <summary>Describes the outcome of converting one input image.</summary>
+[SuppressMessage("Design", "CA1515", Justification = "Public conversion result models are consumed by the GUI project.")]
+public sealed record ConversionFileResult
+{
+    /// <summary>Initializes an image conversion result.</summary>
+    /// <param name="inputPath">The original input path or rejected input value.</param>
+    /// <param name="outputPath">The generated output path, when conversion succeeded.</param>
+    /// <param name="succeeded">Whether the image was converted successfully.</param>
+    /// <param name="error">The failure description, when conversion failed.</param>
+    public ConversionFileResult(string inputPath, string? outputPath, bool succeeded, string? error = null)
+    {
+        InputPath = inputPath;
+        OutputPath = outputPath;
+        Succeeded = succeeded;
+        Error = error;
+    }
+
+    /// <summary>Gets the original input path or rejected input value.</summary>
+    public string InputPath { get; }
+
+    /// <summary>Gets the generated output path, when conversion succeeded.</summary>
+    public string? OutputPath { get; }
+
+    /// <summary>Gets whether the image was converted successfully.</summary>
+    public bool Succeeded { get; }
+
+    /// <summary>Gets the failure description, when conversion failed.</summary>
+    public string? Error { get; }
+}
+
+/// <summary>Reports progress after one input has been processed.</summary>
+[SuppressMessage("Design", "CA1515", Justification = "Public progress data is consumed by the GUI project.")]
+public sealed record ConversionProgress
+{
+    /// <summary>Initializes a conversion progress update.</summary>
+    /// <param name="completed">The number of inputs completed so far.</param>
+    /// <param name="total">The total number of inputs in the batch.</param>
+    /// <param name="result">The result for the most recently processed input.</param>
+    public ConversionProgress(int completed, int total, ConversionFileResult result)
+    {
+        Completed = completed;
+        Total = total;
+        Result = result;
+    }
+
+    /// <summary>Gets the number of inputs completed so far.</summary>
+    public int Completed { get; }
+
+    /// <summary>Gets the total number of inputs in the batch.</summary>
+    public int Total { get; }
+
+    /// <summary>Gets the result for the most recently processed input.</summary>
+    public ConversionFileResult Result { get; }
+}
+
 /// <summary>Summarizes the result of a batch conversion.</summary>
-internal sealed record ConversionSummary
+[SuppressMessage("Design", "CA1515", Justification = "Public conversion results are consumed by the GUI project.")]
+public sealed record ConversionSummary
 {
     /// <summary>Initializes a batch conversion summary.</summary>
-    /// <param name="succeeded">The number of images converted successfully.</param>
-    /// <param name="failed">The number of images that failed to convert.</param>
-    public ConversionSummary(int succeeded, int failed)
+    /// <param name="results">The result for each input path.</param>
+    /// <param name="isCanceled">Whether cancellation interrupted the batch.</param>
+    public ConversionSummary(IReadOnlyList<ConversionFileResult> results, bool isCanceled = false)
     {
-        Succeeded = succeeded;
-        Failed = failed;
+        Results = results.ToArray();
+        IsCanceled = isCanceled;
+        Succeeded = Results.Count(result => result.Succeeded);
+        Failed = Results.Count - Succeeded;
     }
+
+    /// <summary>Gets the result for each input path.</summary>
+    public IReadOnlyList<ConversionFileResult> Results { get; }
 
     /// <summary>Gets the number of images converted successfully.</summary>
     public int Succeeded { get; }
@@ -22,12 +84,16 @@ internal sealed record ConversionSummary
     /// <summary>Gets the number of images that failed to convert.</summary>
     public int Failed { get; }
 
+    /// <summary>Gets whether cancellation interrupted the batch.</summary>
+    public bool IsCanceled { get; }
+
     /// <summary>Gets the process exit code for the batch result.</summary>
-    public int ExitCode => Failed == 0 && Succeeded > 0 ? 0 : 1;
+    public int ExitCode => IsCanceled ? 130 : Failed == 0 && Succeeded > 0 ? 0 : 1;
 }
 
 /// <summary>Loads, transforms, and writes raster images and icon files.</summary>
-internal static class ImageConverter
+[SuppressMessage("Design", "CA1515", Justification = "The converter API is shared with the ImgToIconGUI project.")]
+public static class ImageConverter
 {
     private static readonly Dictionary<string, string> FormatAliases = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -75,6 +141,7 @@ internal static class ImageConverter
     /// <returns><see langword="true"/> when the format is supported for writing.</returns>
     public static bool TryNormalizeFormat(string value, out string format)
     {
+        ArgumentNullException.ThrowIfNull(value);
         var input = value.Trim().TrimStart('.');
         if (FormatAliases.TryGetValue(input, out var canonical))
         {
@@ -131,6 +198,7 @@ internal static class ImageConverter
 
     /// <summary>Gets the Spanish command-line help text.</summary>
     /// <returns>The help text displayed by the console application.</returns>
+    [SuppressMessage("Design", "CA1024", Justification = "A method name makes this public string-producing action explicit for callers.")]
     public static string GetHelpText() => """
         ImgToIcon — CroketWorld
         Convierte imágenes a iconos ICO o a otros formatos raster.
@@ -185,6 +253,7 @@ internal static class ImageConverter
 
     /// <summary>Gets a formatted list of available output image formats.</summary>
     /// <returns>The format list displayed by the console application.</returns>
+    [SuppressMessage("Design", "CA1024", Justification = "A method name makes this public string-producing action explicit for callers.")]
     public static string GetFormatsText()
     {
         var builder = new StringBuilder("FORMATOS DE SALIDA\n\n");
@@ -196,22 +265,43 @@ internal static class ImageConverter
 
     /// <summary>Converts all input paths in the supplied options.</summary>
     /// <param name="options">The paths and settings for the conversion batch.</param>
+    /// <param name="progress">Receives progress updates for each processed input.</param>
+    /// <param name="cancellationToken">Cancels the batch between images.</param>
     /// <returns>The number of successful conversions and failures.</returns>
-    public static ConversionSummary Convert(ConversionOptions options)
-    {
-        var succeeded = 0;
-        var failed = 0;
-        var inputFiles = ExpandInputs(options.Inputs, options.Recursive, out var inputErrors);
-        failed += inputErrors;
+    public static Task<ConversionSummary> ConvertAsync(
+        ConversionOptions options,
+        IProgress<ConversionProgress>? progress = null,
+        CancellationToken cancellationToken = default) =>
+        Task.Run(() => Convert(options, progress, cancellationToken), cancellationToken);
 
-        if (inputFiles.Count == 0)
+    /// <summary>Converts every image in the supplied options without writing to standard output.</summary>
+    /// <param name="options">The paths and settings for the conversion batch.</param>
+    /// <param name="progress">Receives a result after each input is processed.</param>
+    /// <param name="cancellationToken">Cancels the batch between images.</param>
+    /// <returns>The detailed results for the conversion batch.</returns>
+    public static ConversionSummary Convert(
+        ConversionOptions options,
+        IProgress<ConversionProgress>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var results = new List<ConversionFileResult>();
+        var inputFiles = ExpandInputs(options.Inputs, options.Recursive, results);
+        if (inputFiles.Count == 0 && results.Count == 0)
+            results.Add(new ConversionFileResult(string.Empty, null, false, "No se encontraron archivos de imagen para convertir."));
+
+        var total = inputFiles.Count + results.Count;
+        var completed = 0;
+        foreach (var result in results)
         {
-            ConsoleOutput.WriteError("No se encontraron archivos de imagen para convertir.");
-            return new ConversionSummary(0, Math.Max(failed, 1));
+            progress?.Report(new ConversionProgress(++completed, total, result));
         }
 
         foreach (var inputPath in inputFiles)
         {
+            cancellationToken.ThrowIfCancellationRequested();
 #pragma warning disable CA2000 // Magick.NET's collection is disposed by this using declaration; the analyzer does not recognize its disposal pattern.
             using var source = new MagickImageCollection();
 #pragma warning restore CA2000
@@ -232,26 +322,26 @@ internal static class ImageConverter
                     outputPath = FindAvailablePath(outputPath);
 
                 SaveAtomically(source, outputPath, options);
-                succeeded++;
-                if (!options.Quiet)
-                    ConsoleOutput.WriteLine($"  ✓ {inputPath}  →  {outputPath}");
+                var result = new ConversionFileResult(inputPath, outputPath, true);
+                results.Add(result);
+                progress?.Report(new ConversionProgress(++completed, total, result));
             }
             catch (Exception exception) when (exception is not OutOfMemoryException)
             {
-                failed++;
-                ConsoleOutput.WriteError($"  ✗ {inputPath}: {exception.Message}");
+                var result = new ConversionFileResult(inputPath, null, false, exception.Message);
+                results.Add(result);
+                progress?.Report(new ConversionProgress(++completed, total, result));
             }
         }
 
-        if (!options.Quiet || failed > 0)
-            ConsoleOutput.WriteLine($"\nResultado: {succeeded} correctas, {failed} con error.");
-
-        return new ConversionSummary(succeeded, failed);
+        return new ConversionSummary(results);
     }
 
-    private static List<string> ExpandInputs(IEnumerable<string> inputs, bool recursive, out int errors)
+    private static List<string> ExpandInputs(
+        IEnumerable<string> inputs,
+        bool recursive,
+        List<ConversionFileResult> failures)
     {
-        errors = 0;
         var files = new List<string>();
         var seen = new HashSet<string>(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
 
@@ -296,13 +386,11 @@ internal static class ImageConverter
                     }
                 }
 
-                errors++;
-                ConsoleOutput.WriteError($"No existe la ruta: {input}");
+                failures.Add(new ConversionFileResult(input, null, false, $"No existe la ruta: {input}"));
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
             {
-                errors++;
-                ConsoleOutput.WriteError($"No se puede leer la ruta '{input}': {exception.Message}");
+                failures.Add(new ConversionFileResult(input, null, false, $"No se puede leer la ruta '{input}': {exception.Message}"));
             }
         }
 

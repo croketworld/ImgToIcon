@@ -1,0 +1,47 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <AnalysisLevel>latest-all</AnalysisLevel>
+    <AssemblyName>ImgToIconGUI</AssemblyName>
+    <RootNamespace>CroketWorld.ImgToIconGUI</RootNamespace>
+    <ApplicationIcon>Assets\imgtoicon-logo.ico</ApplicationIcon>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ImgToIcon.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Assets\imgtoicon-logo.ico">
+      <LogicalName>ImgToIconGUI.Assets.imgtoicon-logo.ico</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\imgtoicon-logo.png">
+      <LogicalName>ImgToIconGUI.Assets.imgtoicon-logo.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\ImgToIconWelcome.png">
+      <LogicalName>ImgToIconGUI.Assets.ImgToIconWelcome.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\ImgToIconBanner.png">
+      <LogicalName>ImgToIconGUI.Assets.ImgToIconBanner.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Assets\ImgToIconLateral.png">
+      <LogicalName>ImgToIconGUI.Assets.ImgToIconLateral.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Translations\ImgToIconGUI-es.json">
+      <LogicalName>ImgToIconGUI.Resources.Translations.ImgToIconGUI-es.json</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Translations\ImgToIconGUI-en.json">
+      <LogicalName>ImgToIconGUI.Resources.Translations.ImgToIconGUI-en.json</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Config\ImgToIconGUI.config.json">
+      <LogicalName>ImgToIconGUI.Resources.Config.ImgToIconGUI.config.json</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+</Project>

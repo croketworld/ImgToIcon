@@ -1,0 +1,30 @@
+{
+  "appname": "ImgToIconGUI",
+  "appversion": "1.0.0",
+  "general": {
+    "language": "es",
+    "defaultFormat": "ico",
+    "defaultOutputDirectory": ""
+  },
+  "behavior": {
+    "defaultIconSizes": [16, 24, 32, 48, 64, 128, 256],
+    "defaultWidth": null,
+    "defaultHeight": null,
+    "defaultQuality": 90,
+    "defaultFitMode": "Contain",
+    "defaultBackground": "",
+    "defaultSuffix": "",
+    "overwrite": false,
+    "recursive": false,
+    "maximumParallelTasks": 2
+  },
+  "visual": {
+    "theme": "system",
+    "fontFamily": "Segoe UI",
+    "fontSize": 9,
+    "primaryColor": "#08263C",
+    "secondaryColor": "#38BDF8",
+    "backgroundColor": "#071B2E",
+    "foregroundColor": "#F5F9FC"
+  }
+}

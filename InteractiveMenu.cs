@@ -94,7 +94,9 @@ internal static class InteractiveMenu
         };
         job.Inputs.AddRange(inputs);
         ConsoleOutput.WriteLine();
-        ImageConverter.Convert(job);
+        var reporter = new ConsoleConversionReporter(quiet: false);
+        var summary = ImageConverter.Convert(job, reporter);
+        reporter.WriteSummary(summary);
         Pause();
     }
 
