@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <DebugType>embedded</DebugType>
+    <RootNamespace>CroketWorld.ImgToIcon</RootNamespace>
+    <AnalysisLevel>latest-all</AnalysisLevel>
+    <Version>0.0.1</Version>
+    <Company>CroketWorld</Company>
+    <Copyright>Copyright © 2026 CroketWorld</Copyright>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Magick.NET-Q8-AnyCPU" Version="15.1.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="ImgToIcon" />
+    <InternalsVisibleTo Include="ImgToIcon.Tests" />
+    <InternalsVisibleTo Include="ImgToIconGUI" />
+  </ItemGroup>
+</Project>

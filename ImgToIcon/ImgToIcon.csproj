@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <PublishDocumentationFile>false</PublishDocumentationFile>
+    <PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
+    <DebugType>embedded</DebugType>
+    <AssemblyName>ImgToIcon</AssemblyName>
+    <RootNamespace>CroketWorld.ImgToIcon</RootNamespace>
+    <PackageId>CroketWorld.ImgToIcon</PackageId>
+    <Version>0.0.1</Version>
+    <Description>Cross-platform image and icon converter from CroketWorld. Conversor multiplataforma de imágenes e iconos.</Description>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <ApplicationIcon Condition="'$(OS)' == 'Windows_NT'">..\Assets\imgtoicon-logo.ico</ApplicationIcon>
+    <AnalysisLevel>latest-all</AnalysisLevel>
+    <Title>ImgToIcon</Title>
+    <Authors>CroketWorld,AlexRecort</Authors>
+    <Company>CroketWorld</Company>
+    <Copyright>Copyright © 2026 CroketWorld</Copyright>
+    <PackageProjectUrl>https://github.com/croketworld/ImgToIcon</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/croketworld/ImgToIcon</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageIcon>Assets/imgtoicon-logo.png</PackageIcon>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageTags>image;icon;ico;webp;png;jpg;svg;image-converter;image-conversion;dotnet-tool;cross-platform;CroketWorld</PackageTags>
+    <PackageReleaseNotes>First version.</PackageReleaseNotes>
+    <IsPackable>true</IsPackable>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>imgtoicon</ToolCommandName>
+    <ToolPackageRuntimeIdentifiers>win-x64;win-x86;win-arm64;linux-x64;linux-arm64;linux-musl-x64;linux-musl-arm64;osx-arm64</ToolPackageRuntimeIdentifiers>
+    <RuntimeIdentifiers>win-x64;win-x86;win-arm64;linux-x64;linux-arm64;linux-musl-x64;linux-musl-arm64;osx-arm64</RuntimeIdentifiers>
+    <Configurations>Debug;Release</Configurations>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ImgToIcon.Core\ImgToIcon.Core.csproj" />
+    <InternalsVisibleTo Include="ImgToIcon.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\Assets\imgtoicon-logo.png" Pack="true" PackagePath="Assets/" />
+    <None Include="..\README.md" Pack="true" PackagePath="README.md" />
+    <None Include="..\LICENSE.txt" Pack="true" PackagePath="LICENSE.txt" />
+    <None Include="..\THIRD-PARTY-NOTICES.txt" Pack="true" PackagePath="THIRD-PARTY-NOTICES.txt" />
+  </ItemGroup></Project>

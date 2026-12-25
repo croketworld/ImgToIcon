@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="ImgToIcon.Core/ImgToIcon.Core.csproj" />
+  <Project Path="ImgToIcon.Tests/ImgToIcon.Tests.csproj" />
+  <Project Path="ImgToIcon/ImgToIcon.csproj" />
+  <Project Path="ImgToIconGUI.Tests/ImgToIconGUI.Tests.csproj" />
+  <Project Path="ImgToIconGUI/ImgToIconGUI.csproj" />
+</Solution>
