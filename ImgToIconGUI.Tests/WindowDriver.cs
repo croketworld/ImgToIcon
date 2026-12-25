@@ -14,7 +14,8 @@ namespace ImgToIconGUI.Tests;
 internal sealed partial class WindowDriver : IDisposable
 {
     private const uint MouseMove = 0x200, ButtonDown = 0x201, ButtonUp = 0x202, DoubleClick = 0x203, Close = 0x10, Command = 0x111, SetText = 0xC, SelectText = 0x14D;
-    private const uint KeyDown = 0x100, KeyUp = 0x101;
+    private const uint KeyDown = 0x100, KeyUp = 0x101, KeepPlaceAndFocus = 0x13;
+    private const nint AlwaysOnTop = -1, NotAlwaysOnTop = -2;
     private const int MessageText = 0xFFFF, FileNameBox = 0x47C, FolderNameBox = 0x480, RedBox = 706, FontNameBox = 0x470, SelectionChanged = 1;
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(20);
 
@@ -82,7 +83,7 @@ internal sealed partial class WindowDriver : IDisposable
             Thread.Sleep(50);
         }
 
-        throw new TimeoutException($"Waited in vain for: {what}. Tasks: {string.Join(" / ", Rows.Select(static row => string.Join('|', row)))}");
+        throw new TimeoutException($"Waited in vain for: {what}. Tasks: {string.Join(" / ", Rows.Select(static row => string.Join('|', row)))}. Windows: {Describe()}");
     }
 
     public void Press(string toolStripItem)
@@ -206,7 +207,7 @@ internal sealed partial class WindowDriver : IDisposable
                 Thread.Sleep(100);
         }
 
-        Until(() => !NativeMethods.IsWindow(dialog), "the dialog to close. Windows: " + Describe());
+        Until(() => !NativeMethods.IsWindow(dialog), "the dialog to close");
     }
 
     public void Drop(params string[] paths) => Read(() =>
@@ -265,9 +266,7 @@ internal sealed partial class WindowDriver : IDisposable
             NativeMethods.EnumWindows((window, _) =>
             {
                 _ = NativeMethods.GetWindowThreadProcessId(window, out var owner);
-                var name = new char[16];
-                var length = NativeMethods.GetClassName(window, name, name.Length);
-                if (owner == _processId && NativeMethods.IsWindowVisible(window) && name.AsSpan(0, length).SequenceEqual("#32770") && NativeMethods.GetDlgItem(window, control) != 0)
+                if (owner == _processId && NativeMethods.IsWindowVisible(window) && ClassOf(window) == "#32770" && NativeMethods.GetDlgItem(window, control) != 0)
                     found = window;
                 return true;
             }, 0);
@@ -284,12 +283,18 @@ internal sealed partial class WindowDriver : IDisposable
             _ = NativeMethods.GetWindowThreadProcessId(window, out var owner);
             if (owner != _processId || !NativeMethods.IsWindowVisible(window))
                 return true;
-            texts.Append(CultureInfo.InvariantCulture, $"[{TextOf(window)}: ");
-            NativeMethods.EnumChildWindows(window, (child, _) => { texts.Append(TextOf(child)).Append(" | "); return true; }, 0);
+            texts.Append(CultureInfo.InvariantCulture, $"[{ClassOf(window)} {TextOf(window)}: ");
+            NativeMethods.EnumChildWindows(window, (child, _) => { texts.Append(CultureInfo.InvariantCulture, $"{ClassOf(child)} {NativeMethods.GetDlgCtrlID(child):X} {TextOf(child)} | "); return true; }, 0);
             texts.Append("] ");
             return true;
         }, 0);
         return texts.ToString();
+    }
+
+    private static string ClassOf(nint window)
+    {
+        var name = new char[64];
+        return new string(name, 0, NativeMethods.GetClassName(window, name, name.Length));
     }
 
     private static string TextOf(nint window)
@@ -298,10 +303,26 @@ internal sealed partial class WindowDriver : IDisposable
         return new string(text, 0, NativeMethods.GetWindowText(window, text, text.Length));
     }
 
+    /// <summary>Windows Forms ignores a click where another window covers the control, so the form goes to the front first.</summary>
+    private void Uncover(nint window, Point point)
+    {
+        var onScreen = Read(() => Control.FromHandle(window)!.PointToScreen(point));
+        nint At() => NativeMethods.WindowFromPoint(onScreen);
+        if (At() == window)
+            return;
+
+        // First above everything and then above the other normal windows, so that it does not cover its own dialogs.
+        var form = Read(() => Control.FromHandle(window)!.FindForm()?.Handle ?? window);
+        NativeMethods.SetWindowPos(form, AlwaysOnTop, 0, 0, 0, 0, KeepPlaceAndFocus);
+        NativeMethods.SetWindowPos(form, NotAlwaysOnTop, 0, 0, 0, 0, KeepPlaceAndFocus);
+        Until(() => At() == window, $"a control to be uncovered at {onScreen}. It is under: {ClassOf(At())} {TextOf(At())}", 5);
+    }
+
     private static Point Middle(Rectangle bounds) => new(bounds.Left + bounds.Width / 2, bounds.Top + bounds.Height / 2);
 
-    private static void PostClick(nint window, Point point, bool twice = false)
+    private void PostClick(nint window, Point point, bool twice = false)
     {
+        Uncover(window, point);
         nint position = (point.Y << 16) | (point.X & 0xFFFF);
         NativeMethods.PostMessage(window, MouseMove, 0, position);
         NativeMethods.PostMessage(window, ButtonDown, 1, position);
@@ -320,6 +341,9 @@ internal sealed partial class WindowDriver : IDisposable
         internal delegate bool Each(nint window, nint data);
 
         [DllImport("user32.dll")] internal static extern bool EnumWindows(Each each, nint data);
+        [DllImport("user32.dll")] internal static extern int GetDlgCtrlID(nint window);
+        [DllImport("user32.dll")] internal static extern nint WindowFromPoint(Point point);
+        [DllImport("user32.dll")] internal static extern bool SetWindowPos(nint window, nint after, int x, int y, int width, int height, uint options);
         [DllImport("user32.dll")] internal static extern bool EnumChildWindows(nint parent, Each each, nint data);
         [DllImport("user32.dll")] internal static extern int GetWindowThreadProcessId(nint window, out int processId);
         [DllImport("user32.dll")] internal static extern bool IsWindowVisible(nint window);
