@@ -19,7 +19,26 @@ ImgToIcon convierte imágenes a iconos `.ico`, a SVG con formas y a unos 50 form
 - **No reemplaza nada sin permiso:** si el archivo ya existe, el nuevo recibe un número.
 - **Español e inglés** en la consola y en la ventana.
 
-### Instalar
+### Descargar
+
+En la página de [descargas](https://github.com/croketworld/ImgToIcon/releases/latest) hay un archivo para Windows y otro para Linux, los dos de 64 bits (x64). No se instalan y no necesitan .NET.
+
+- **Windows:** extrae `ImgToIcon-<versión>-win-x64.zip` en una carpeta y abre una consola en ella. `ImgToIconGUI.exe` abre la ventana e `imgtoicon.exe` es la consola.
+- **Linux:** extrae el archivo y ejecuta el programa:
+
+```bash
+tar -xzf ImgToIcon-*-linux-x64.tar.gz
+cd ImgToIcon-*-linux-x64
+./imgtoicon --version
+```
+
+En Linux solo hay consola. Algunas distribuciones necesitan además el paquete `libgomp1`.
+
+En Linux hace falta la biblioteca `libicu`, que casi todas las distribuciones ya traen.
+
+Los programas no llevan firma digital, así que Windows puede avisar de que no conoce al editor. Con `SHA256SUMS.txt` puedes comprobar que la descarga está completa.
+
+### Compilar e instalar desde el código
 
 Necesitas el [SDK de .NET 11](https://dotnet.microsoft.com/download/dotnet/11.0).
 
@@ -40,8 +59,6 @@ Para abrir la ventana, en Windows:
 ```console
 dotnet run --project ImgToIconGUI --configuration Release
 ```
-
-Algunas distribuciones de Linux necesitan además el paquete `libgomp1`.
 
 La guía completa está en PDF: [español](docs/ImgToIcon-manual-es.pdf) · [inglés](docs/ImgToIcon-manual-en.pdf).
 
@@ -138,7 +155,26 @@ ImgToIcon converts images to `.ico` icons, to SVG with shapes and to about 50 ot
 - **Replaces nothing without permission:** if the file already exists, the new one gets a number.
 - **Spanish and English** in the console and in the window.
 
-### Install
+### Download
+
+The [downloads](https://github.com/croketworld/ImgToIcon/releases/latest) page has one file for Windows and one for Linux, both 64-bit (x64). There is nothing to install and they do not need .NET.
+
+- **Windows:** extract `ImgToIcon-<version>-win-x64.zip` to a folder and open a console in it. `ImgToIconGUI.exe` opens the window and `imgtoicon.exe` is the console.
+- **Linux:** extract the file and run the program:
+
+```bash
+tar -xzf ImgToIcon-*-linux-x64.tar.gz
+cd ImgToIcon-*-linux-x64
+./imgtoicon --version
+```
+
+Linux only has the console. Some distributions also need the `libgomp1` package.
+
+On Linux you need the `libicu` library, which almost every distribution already has.
+
+The programs are not digitally signed, so Windows may warn that it does not know the publisher. Use `SHA256SUMS.txt` to check that your download is complete.
+
+### Build and install from the source code
 
 You need the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0).
 
@@ -159,8 +195,6 @@ To open the window, on Windows:
 ```console
 dotnet run --project ImgToIconGUI --configuration Release
 ```
-
-Some Linux distributions also need the `libgomp1` package.
 
 The full guide is a PDF: [English](docs/ImgToIcon-manual-en.pdf) · [Spanish](docs/ImgToIcon-manual-es.pdf).
 
