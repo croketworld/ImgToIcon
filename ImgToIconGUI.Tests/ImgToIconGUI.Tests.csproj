@@ -20,6 +20,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\ImgToIcon.Tests\RealBrowser.cs" />
+    <Compile Include="..\ImgToIcon.Tests\RealWindowsFactAttribute.cs" />
     <ProjectReference Include="..\ImgToIconGUI\ImgToIconGUI.csproj" />
   </ItemGroup>
 </Project>

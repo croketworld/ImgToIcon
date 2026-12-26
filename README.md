@@ -134,7 +134,7 @@ dotnet build ImgToIcon.slnx
 dotnet test ImgToIcon.Tests
 ```
 
-`ImgToIcon.Core` convierte las imágenes. `ImgToIcon` es la consola e `ImgToIconGUI`, la ventana. Las pruebas de `ImgToIconGUI.Tests` abren ventanas y solo funcionan en Windows.
+`ImgToIcon.Core` convierte las imágenes. `ImgToIcon` es la consola e `ImgToIconGUI`, la ventana. Las pruebas de `ImgToIconGUI.Tests` abren ventanas y solo funcionan en Windows. Las que usan el ratón, el navegador y la escala de verdad solo funcionan con `IMGTOICON_REAL=1`: úsalas en un Windows desechable. GitHub las pasa en cada cambio.
 
 ### Licencia
 
@@ -270,7 +270,7 @@ dotnet build ImgToIcon.slnx
 dotnet test ImgToIcon.Tests
 ```
 
-`ImgToIcon.Core` converts the images. `ImgToIcon` is the console and `ImgToIconGUI` is the window. The tests in `ImgToIconGUI.Tests` open windows and only work on Windows.
+`ImgToIcon.Core` converts the images. `ImgToIcon` is the console and `ImgToIconGUI` is the window. The tests in `ImgToIconGUI.Tests` open windows and only work on Windows. Those that use the real mouse, browser and scale only work with `IMGTOICON_REAL=1`: use them in a Windows that you can throw away. GitHub runs them in every change.
 
 ### Licence
 
