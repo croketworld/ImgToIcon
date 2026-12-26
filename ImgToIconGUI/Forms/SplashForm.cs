@@ -16,11 +16,13 @@ internal sealed class SplashForm : Form
         FormBorderStyle = FormBorderStyle.None;
         StartPosition = FormStartPosition.CenterScreen;
         ShowInTaskbar = false;
+        ThemeApplier.BeginLayout(this);
         ClientSize = new Size(800, 438);
         _banner = ResourceImages.LoadBitmap(assembly, "ImgToIconGUI.Assets.ImgToIconBanner.png");
         _picture.Image = _banner;
         Controls.Add(_picture);
         Controls.Add(_loading);
+        ThemeApplier.EndLayout(this);
     }
 
     protected override void Dispose(bool disposing)

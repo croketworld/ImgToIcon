@@ -38,9 +38,9 @@ internal sealed class TaskEditorForm : Form
         _session = session;
         Name = "TaskEditorForm";
         StartPosition = FormStartPosition.CenterParent;
+        ThemeApplier.BeginLayout(this);
         MinimumSize = new Size(820, 660);
         Size = new Size(980, 740);
-        ThemeApplier.FitToScreen(this);
         AllowDrop = true;
         BuildLayout();
         LoadOptions(initialOptions ?? session.CreateDefaultConversionOptions());
@@ -57,6 +57,7 @@ internal sealed class TaskEditorForm : Form
         ShowInTaskbar = false;
         _themeFont = ThemeApplier.Apply(this, session.Visual);
         Icon = ResourceImages.LoadIcon(session.ApplicationAssembly, "ImgToIconGUI.Assets.imgtoicon-logo.ico");
+        ThemeApplier.EndLayout(this);
     }
 
     protected override void Dispose(bool disposing)

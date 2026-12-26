@@ -45,6 +45,7 @@ internal sealed class ReportErrorForm : Form
         Name = "ReportErrorForm";
         Text = Localize("ReportErrorForm.$form.Text", "Error report");
         StartPosition = FormStartPosition.CenterParent;
+        ThemeApplier.BeginLayout(this);
         MinimumSize = new Size(720, 520);
         Size = new Size(900, 700);
         ShowInTaskbar = false;
@@ -66,6 +67,8 @@ internal sealed class ReportErrorForm : Form
             _themeFont = ThemeApplier.Apply(this, visualSettings);
             Icon = ResourceImages.LoadIcon(GetType().Assembly, "ImgToIconGUI.Assets.imgtoicon-logo.ico");
         }
+
+        ThemeApplier.EndLayout(this);
     }
 
     protected override void Dispose(bool disposing)

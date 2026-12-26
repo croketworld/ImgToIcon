@@ -41,9 +41,9 @@ internal sealed class MainForm : Form
         _queue = new ConversionQueue(session);
         Name = "MainForm";
         StartPosition = FormStartPosition.CenterScreen;
+        ThemeApplier.BeginLayout(this);
         MinimumSize = new Size(900, 600);
         Size = new Size(1240, 820);
-        ThemeApplier.FitToScreen(this);
         AllowDrop = true;
         _logo = ResourceImages.LoadBitmap(session.ApplicationAssembly, "ImgToIconGUI.Assets.imgtoicon-logo.png");
         BackgroundImage = ResourceImages.LoadBitmap(session.ApplicationAssembly, "ImgToIconGUI.Assets.ImgToIconWelcome.png");
@@ -52,6 +52,7 @@ internal sealed class MainForm : Form
         BuildLayout();
         ApplyLanguage(session.CurrentTranslation);
         ApplyTheme(session.Visual);
+        ThemeApplier.EndLayout(this);
     }
 
     protected override void Dispose(bool disposing)
@@ -310,12 +311,13 @@ internal sealed class MainForm : Form
         {
             Text = Text,
             StartPosition = FormStartPosition.CenterParent,
-            Size = new Size(780, 600),
             MinimizeBox = false,
             MaximizeBox = true,
             ShowInTaskbar = false,
             KeyPreview = true
         };
+        ThemeApplier.BeginLayout(dialog);
+        dialog.Size = new Size(780, 600);
         var body = new TextBox { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Both, WordWrap = false, Dock = DockStyle.Fill, Text = text };
         dialog.Controls.Add(body);
         var dialogFont = ThemeApplier.Apply(dialog, _session.Visual);
@@ -323,6 +325,7 @@ internal sealed class MainForm : Form
         var bodyFont = new Font(FontFamily.GenericMonospace, dialogFont.Size);
         body.Font = bodyFont;
         body.Select(0, 0);
+        ThemeApplier.EndLayout(dialog);
         dialog.KeyDown += (_, e) =>
         {
             if (e.KeyCode == Keys.Escape)
