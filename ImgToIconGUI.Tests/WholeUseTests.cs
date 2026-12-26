@@ -356,8 +356,10 @@ public sealed class WholeUseTests : IDisposable
     private void Many()
     {
         Directory.CreateDirectory(Path.Combine(_folder, "many"));
-        for (var index = 0; index < 40; index++)
-            Picture(Path.Combine("many", $"n{index:00}.png"), 1200);
+        // Large enough to be still working after two presses of the real mouse, which are slower than messages.
+        var first = Picture(Path.Combine("many", "n00.png"), 3000);
+        for (var index = 1; index < 40; index++)
+            File.Copy(first, Path.Combine(_folder, "many", $"n{index:00}.png"));
     }
 
     private string Picture(string name, uint size)
