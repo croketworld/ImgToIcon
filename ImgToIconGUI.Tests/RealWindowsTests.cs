@@ -78,9 +78,10 @@ public sealed class RealWindowsTests : IDisposable
         CheckAndClose(editor, "Guardar cambios", "Save changes");
 
         Assert.Equal(dpi, program.Dpi);
+        // The borders of Windows do not grow exactly like the contents.
         var screen = RealProgram.Screen;
         Assert.All(new[] { (program.Place, 1240), (options.Place, 1040), (editor.Place, 980) }, window =>
-            Assert.True(window.Item1.Width >= Math.Min(Scaled(window.Item2), screen.Width) && window.Item1.Height <= screen.Height, $"It should have {window.Item2} pixels, scaled: {window.Item1}"));
+            Assert.True(window.Item1.Width >= Math.Min(Scaled(window.Item2), screen.Width) * 0.98 && window.Item1.Height <= screen.Height, $"It should have {window.Item2} pixels, scaled: {window.Item1}"));
     }
 
     private static void CheckAndClose((Rectangle Place, IReadOnlyList<(string Text, Rectangle Place)> Controls) dialog, params string[] accept)

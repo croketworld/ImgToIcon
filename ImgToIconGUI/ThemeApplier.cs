@@ -41,10 +41,10 @@ internal static class ThemeApplier
     public static void EndLayout(Form form)
     {
         form.ResumeLayout(performLayout: false);
-        form.PerformLayout();
         var area = Screen.FromPoint(Cursor.Position).WorkingArea.Size;
         form.MinimumSize = new Size(Math.Min(form.MinimumSize.Width, area.Width), Math.Min(form.MinimumSize.Height, area.Height));
         form.Size = new Size(Math.Min(form.Width, area.Width), Math.Min(form.Height, area.Height));
+        form.PerformLayout();
     }
 
     private static ThemePalette ResolvePalette(VisualSettings settings)

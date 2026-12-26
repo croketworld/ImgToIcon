@@ -25,6 +25,7 @@ internal sealed class TaskEditorForm : Form
     private readonly TextBox _suffix = new() { Name = "txtSuffix", Dock = DockStyle.Fill };
     private readonly CheckBox _overwrite = new() { Name = "chkOverwrite", AutoSize = true };
     private readonly CheckBox _recursive = new() { Name = "chkRecursive", AutoSize = true };
+    private readonly TableLayoutPanel _settings = new() { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 7, Padding = new Padding(4), AutoScroll = true };
     private readonly Button _addFiles = new() { Name = "btnAddFiles", AutoSize = true };
     private readonly Button _addFolder = new() { Name = "btnAddFolder", AutoSize = true };
     private readonly Button _removeInput = new() { Name = "btnRemoveInput", AutoSize = true };
@@ -58,6 +59,8 @@ internal sealed class TaskEditorForm : Form
         _themeFont = ThemeApplier.Apply(this, session.Visual);
         Icon = ResourceImages.LoadIcon(session.ApplicationAssembly, "ImgToIconGUI.Assets.imgtoicon-logo.ico");
         ThemeApplier.EndLayout(this);
+        // Placed only at its final size: otherwise the scroll bar of a smaller size stays.
+        _settings.ResumeLayout();
     }
 
     protected override void Dispose(bool disposing)
@@ -111,14 +114,8 @@ internal sealed class TaskEditorForm : Form
         inputButtons.Controls.AddRange([_addFiles, _addFolder, _removeInput]);
         inputPanel.Controls.Add(inputButtons, 0, 2);
 
-        var settings = new TableLayoutPanel
-        {
-            Dock = DockStyle.Fill,
-            ColumnCount = 4,
-            RowCount = 7,
-            Padding = new Padding(4),
-            AutoScroll = true
-        };
+        var settings = _settings;
+        settings.SuspendLayout();
         settings.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 22));
         settings.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 28));
         settings.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 20));
