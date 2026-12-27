@@ -62,6 +62,20 @@ public sealed class RealWindowsTests : IDisposable
         RealProgram.Click(new Rectangle(menu.Left + Scaled(40), menu.Bottom + Scaled(4), Scaled(40), Scaled(18)));
         var options = program.Dialog();
         RealProgram.Picture(picture + "-opciones");
+
+        // The control with the tabs is the largest one inside the margin of the dialog.
+        var tabs = options.Controls.Where(control => control.Place.Left - options.Place.Left > Scaled(12) && control.Place.Left - options.Place.Left < Scaled(40)).MaxBy(static control => control.Place.Width * control.Place.Height).Place;
+        var shown = options.Controls;
+        foreach (var (index, name) in new[] { (1, "comportamiento"), (2, "aspecto") })
+        {
+            RealProgram.Click(new Rectangle(tabs.Left + Scaled(50), tabs.Top + Scaled((42 * index) + 14), Scaled(40), Scaled(14)));
+            var page = program.Dialog();
+            RealProgram.Picture($"{picture}-opciones-{name}");
+            Assert.NotEqual(shown, page.Controls);
+            Assert.All(page.Controls, control => Assert.True(control.Place.Left >= page.Place.Left && control.Place.Right <= page.Place.Right, $"In {name}, a control is cut: {control}"));
+            shown = page.Controls;
+        }
+
         CheckAndClose(options, "Guardar", "Save");
 
         // Two presses on the only task open it. The height of the headings is not known from outside.
