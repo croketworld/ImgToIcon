@@ -1,0 +1,23 @@
+{
+  "code": "imgtoicon",
+  "name": "ImgToIcon",
+  "kind": "Tool",
+  "pricing": "FreeOpenSource",
+  "repository": "croketworld/ImgToIcon",
+  "versionFile": "ImgToIcon/ImgToIcon.csproj",
+  "logo": "Assets/imgtoicon-logo.png",
+  "guide": {
+    "es-ES": "docs/manual/es.md",
+    "en-GB": "docs/manual/en.md"
+  },
+  "texts": {
+    "es-ES": {
+      "tagline": "Convierte imágenes a iconos, a SVG y a unos 50 formatos más.",
+      "description": "Crea iconos `.ico` con varios tamaños y transparencia, dibuja una imagen con formas en SVG y convierte muchos archivos a la vez. Funciona desde la consola en Windows, Linux y macOS, y en Windows también tiene ventana. No envía nada a internet."
+    },
+    "en-GB": {
+      "tagline": "Converts images to icons, to SVG and to about 50 other formats.",
+      "description": "It creates `.ico` icons with several sizes and transparency, draws an image with shapes in SVG and converts many files at once. It works from the console on Windows, Linux and macOS, and on Windows it also has a window. It sends nothing to the internet."
+    }
+  }
+}
