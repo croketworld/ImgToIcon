@@ -192,6 +192,40 @@ public sealed class ImageConverterTests : IDisposable
     }
 
     [Fact]
+    public void AFolderOnlyGivesItsImages()
+    {
+        using var temp = new TemporaryDirectory();
+        CopyTestImage(temp.Path, "a.png");
+        foreach (var name in (string[])["notas.txt", "guía.pdf", "vídeo.mp4", "letra.ttf", "plano.eps", "app.js.map"])
+            File.WriteAllText(Path.Combine(temp.Path, name), "x");
+        var options = new ConversionOptions();
+        options.Inputs.Add(temp.Path);
+
+        var summary = ImageConverter.Convert(options);
+
+        Assert.Equal((1, 0), (summary.Succeeded, summary.Failed));
+    }
+
+    [Theory]
+    [InlineData("%PDF-1.4\n", "PDF")]
+    [InlineData("%!PS-Adobe-3.0\nshowpage", "PostScript")]
+    [InlineData("nada", "(")]
+    public void AFileThatIsNotAnImageIsExplainedWithoutInternalDetails(string content, string expected)
+    {
+        using var temp = new TemporaryDirectory();
+        var file = Path.Combine(temp.Path, "a.png");
+        File.WriteAllText(file, content);
+        var options = new ConversionOptions();
+        options.Inputs.Add(file);
+
+        var error = ImageConverter.Convert(options).Results.Single().Error!;
+
+        Assert.Contains(expected, error, StringComparison.Ordinal);
+        Assert.DoesNotContain(temp.Path, error, StringComparison.Ordinal);
+        Assert.DoesNotContain("error/", error, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task ConversionsAtTheSameTimeDoNotTakeTheSameName()
     {
         using var temp = new TemporaryDirectory();

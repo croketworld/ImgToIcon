@@ -375,9 +375,7 @@ public static class ImageConverter
             }
             catch (Exception exception) when (exception is not OutOfMemoryException)
             {
-                var result = new ConversionFileResult(inputPath, null, false, exception is MagickException
-                    ? Local.T($"No es una imagen que se pueda leer o convertir ({exception.Message})", $"It is not an image that can be read or converted ({exception.Message})")
-                    : exception.Message);
+                var result = new ConversionFileResult(inputPath, null, false, exception is MagickException magick ? ImageFile.Explain(inputPath, magick) : exception.Message);
                 results.Add(result);
                 progress?.Report(new ConversionProgress(++completed, total, result));
             }
@@ -452,7 +450,7 @@ public static class ImageConverter
         if (FormatAliases.TryGetValue(name, out var canonical))
             name = canonical;
         if (Enum.TryParse<MagickFormat>(name, ignoreCase: true, out var format))
-            return MagickFormatInfo.Create(format)?.SupportsReading == true;
+            return ImageFile.IsImage(format);
         return false;
     }
 
@@ -569,6 +567,7 @@ public static class ImageConverter
             return;
         }
 
+        ImageFile.RejectDisguisedDocument(path);
         if (!ApngFile.TryRead(source, path))
         {
             // An APNG without animation is a common PNG.
