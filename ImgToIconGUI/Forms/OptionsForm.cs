@@ -48,14 +48,15 @@ internal sealed class OptionsForm : Form
         _lateralImage = ResourceImages.LoadBitmap(session.ApplicationAssembly, "ImgToIconGUI.Assets.ImgToIconLateral.png");
         Name = "OptionsForm";
         StartPosition = FormStartPosition.CenterParent;
+        ThemeApplier.BeginLayout(this);
         MinimumSize = new Size(850, 620);
         Size = new Size(1040, 760);
-        ThemeApplier.FitToScreen(this);
         BuildLayout();
         LoadCurrentSettings();
         ApplyLanguage(_draftTranslation);
         ApplyTheme(session.Visual);
         Icon = ResourceImages.LoadIcon(session.ApplicationAssembly, "ImgToIconGUI.Assets.imgtoicon-logo.ico");
+        ThemeApplier.EndLayout(this);
     }
 
     protected override void Dispose(bool disposing)

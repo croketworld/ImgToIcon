@@ -15,6 +15,13 @@ internal sealed class SideTabs : TabControl
         SetStyle(ControlStyles.UserPaint | ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
     }
 
+    /// <summary>The size of the tabs does not grow with the scale by itself.</summary>
+    protected override void ScaleControl(SizeF factor, BoundsSpecified specified)
+    {
+        base.ScaleControl(factor, specified);
+        ItemSize = new Size((int)(ItemSize.Width * factor.Height), (int)(ItemSize.Height * factor.Width));
+    }
+
     public void SetColours(Color tab, Color selectedTab)
     {
         (_tab, _selectedTab) = (tab, selectedTab);

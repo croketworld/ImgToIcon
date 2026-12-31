@@ -5,7 +5,7 @@ permissions:
 
 on:
   push:
-    branches: [ master, dev ]
+    branches: [ master, dev, 'try/**' ]
   pull_request:
     branches: [ master, dev ]
 
@@ -36,8 +36,31 @@ jobs:
         run: dotnet build ImgToIcon.slnx --configuration Release
 
       - name: Test the converter
+        env:
+          IMGTOICON_REAL: 1
         run: dotnet test ImgToIcon.Tests --configuration Release --no-build
 
       - name: Test the window
         if: runner.os == 'Windows'
         run: dotnet test ImgToIconGUI.Tests --configuration Release --no-build
+
+      - name: Give the screen a usual size
+        if: runner.os == 'Windows'
+        run: Set-DisplayResolution -Width 1920 -Height 1080 -Force
+
+      - name: Test the window with the real mouse, scale and browser
+        if: runner.os == 'Windows'
+        env:
+          IMGTOICON_REAL: 1
+          IMGTOICON_PICTURES: ${{ github.workspace }}\pictures
+        run: |
+          New-Item -ItemType Directory pictures | Out-Null
+          dotnet test ImgToIconGUI.Tests --configuration Release --no-build --logger "console;verbosity=normal"
+
+      - name: Keep the pictures
+        if: always() && runner.os == 'Windows'
+        uses: actions/upload-artifact@v6
+        with:
+          name: pictures
+          path: pictures
+          if-no-files-found: ignore

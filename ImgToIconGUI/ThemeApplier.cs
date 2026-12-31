@@ -29,12 +29,22 @@ internal static class ThemeApplier
         return font;
     }
 
-    /// <summary>Makes the window fit on small screens.</summary>
-    public static void FitToScreen(Form form)
+    /// <summary>Starts to build a window whose sizes are for a screen at 100 %.</summary>
+    public static void BeginLayout(Form form)
     {
+        form.SuspendLayout();
+        form.AutoScaleMode = AutoScaleMode.Dpi;
+        form.AutoScaleDimensions = new SizeF(96, 96);
+    }
+
+    /// <summary>Makes a built window grow with the scale of the screen, and then fit in it.</summary>
+    public static void EndLayout(Form form)
+    {
+        form.ResumeLayout(performLayout: false);
         var area = Screen.FromPoint(Cursor.Position).WorkingArea.Size;
         form.MinimumSize = new Size(Math.Min(form.MinimumSize.Width, area.Width), Math.Min(form.MinimumSize.Height, area.Height));
         form.Size = new Size(Math.Min(form.Width, area.Width), Math.Min(form.Height, area.Height));
+        form.PerformLayout();
     }
 
     private static ThemePalette ResolvePalette(VisualSettings settings)
